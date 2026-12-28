@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>دورة الشطرنج – المجموعات والإقصائيات | بسكرة ديسمبر 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container hero-inner">
+      <div class="hero-brand">
+        <div class="chess-mark" aria-hidden="true">♛</div>
+        <div>
+          <p class="eyebrow">المهرجان الوطني للتميز العلمي والثقافي والرياضي • بسكرة • ديسمبر 2026</p>
+          <h1>دورة الشطرنج – نظام المجموعات ثم الإقصائيات</h1>
+          <p class="subtitle">
+            يتأهل متصدر كل مجموعة، ويُكمل أفضل أصحاب المركز الثاني العدد إلى 8 لاعبين لخوض الأدوار الإقصائية.
+          </p>
+        </div>
+      </div>
+
+      <div class="hero-actions no-print">
+        <button id="btn-export" class="btn btn-light" type="button">تصدير JSON</button>
+        <label class="btn btn-light file-label">
+          استيراد JSON
+          <input id="input-import" type="file" accept="application/json" hidden />
+        </label>
+        <button id="btn-print" class="btn btn-light" type="button">طباعة / PDF</button>
+        <button id="btn-reset" class="btn btn-danger-outline" type="button">إعادة ضبط</button>
+      </div>
+    </div>
+
+    <div class="container hero-controls no-print">
+      <div class="segmented" role="tablist" aria-label="الفئة">
+        <button class="seg-btn active" data-division="men" role="tab" aria-selected="true">
+          الذكور <span class="badge" id="badge-men">28</span>
+        </button>
+        <button class="seg-btn" data-division="women" role="tab" aria-selected="false">
+          الإناث <span class="badge" id="badge-women">0</span>
+        </button>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="الأقسام">
+        <button class="tab-btn active" data-view="groups" role="tab">المجموعات والجولات</button>
+        <button class="tab-btn" data-view="qualifiers" role="tab">المتأهلون (أفضل 2)</button>
+        <button class="tab-btn" data-view="knockout" role="tab">الأدوار الإقصائية (8)</button>
+        <button class="tab-btn" data-view="rules" role="tab">القواعد</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main">
+    <section id="stats-strip" class="stats-strip" aria-label="إحصائيات الدورة"></section>
+
+    <section id="view-groups" class="view active"></section>
+    <section id="view-qualifiers" class="view"></section>
+    <section id="view-knockout" class="view"></section>
+    <section id="view-rules" class="view">
+      <div class="card rules-card">
+        <h2>نظام البطولة وكسر التعادل (حسب قواعد الشطرنج الدولية FIDE)</h2>
+        <div class="rules-grid">
+          <div class="rule-item">
+            <h3>1. دور المجموعات</h3>
+            <p>تُقسم المنافسة إلى مجموعات من 4 لاعبين (دوري من مرحلة واحدة – 3 جولات وفق جدول Berger). الفوز = <strong>1</strong> نقطة، التعادل = <strong>0.5</strong>، الخسارة = <strong>0</strong>.</p>
+          </div>
+          <div class="rule-item">
+            <h3>2. كسر التعادل داخل المجموعة</h3>
+            <ol>
+              <li>مجموع النقاط.</li>
+              <li>المواجهة المباشرة (عند تعادل لاعبين فقط).</li>
+              <li>معامل <strong>Sonneborn-Berger (SB)</strong>: مجموع نقاط الخصوم الذين فاز عليهم اللاعب + نصف نقاط الخصوم الذين تعادل معهم.</li>
+              <li>عدد الانتصارات.</li>
+            </ol>
+          </div>
+          <div class="rule-item">
+            <h3>3. التأهل إلى ربع النهائي (Top 8)</h3>
+            <p>يتأهل تلقائيًا متصدر كل مجموعة (7 متصدرين في فئة الذكور). يُكمل أفضل صاحب مركز ثانٍ عبر جميع المجموعات العدد إلى <strong>8 متأهلين</strong> وفق: النقاط ← معامل SB ← عدد الانتصارات.</p>
+          </div>
+          <div class="rule-item">
+            <h3>4. شجرة الإقصائيات (8 لاعبين)</h3>
+            <p>تُوزّع المراكز آليًا بنظام التصنيف الكلاسيكي: <strong>#1 × #8</strong>، <strong>#4 × #5</strong>، <strong>#2 × #7</strong>، <strong>#3 × #6</strong>. الفائزون يعبرون إلى نصف النهائي، ثم النهائي ومباراة تحديد المركز الثالث.</p>
+          </div>
+        </div>
+        <p class="storage-note">تُحفظ جميع النتائج تلقائيًا في متصفحك (<code>localStorage</code>) ويمكنك تصدير نسخة احتياطية JSON في أي وقت.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <span>المهرجان الوطني للتميز العلمي والثقافي والرياضي — بسكرة، ديسمبر 2026</span>
+      <span class="footer-dot">•</span>
+      <span>نظام إدارة دورة الشطرنج (المجموعات + الإقصائيات)</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
