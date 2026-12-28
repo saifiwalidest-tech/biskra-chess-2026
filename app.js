@@ -504,16 +504,18 @@
     const container = document.getElementById("view-roster");
     const div = state[activeDivision];
     const divTitle = activeDivision === "men" ? "الذكور" : "الإناث";
+    const rosterLocked = div.groups.length > 0;
+    const canEditRoster = isOwner && !rosterLocked;
 
     const drawMetaHtml = div.drawMeta
       ? `<span class="draw-meta-pill">✅ آخر قرعة: ${new Date(div.drawMeta.drawnAt).toLocaleString("ar-DZ")} • رمز التحقق: ${esc(div.drawMeta.verificationCode)}</span>`
-      : `<span class="draw-meta-pill">⏳ لم تُجرَ القرعة الرسمية بعد — لا تبدأ الدورة إلا بعد إجرائها</span>`;
+      : `<span class="draw-meta-pill">⏳ لم تُجرَ القرعة الرسمية بعد — إضافة وحذف اللاعبين متاح الآن</span>`;
 
     const drawControlsHtml = isOwner
       ? `<div class="draw-controls no-print">
            <button id="btn-draw-live" class="btn btn-gold" type="button" ${div.roster.length < 4 ? "disabled" : ""}>🎲 إجراء قرعة مباشرة أمام الجمهور</button>
            <button id="btn-draw-fast" class="btn btn-light" type="button" ${div.roster.length < 4 ? "disabled" : ""}>⚡ قرعة سريعة</button>
-           ${div.groups.length > 0 ? `<button id="btn-clear-draw" class="btn btn-danger-outline" type="button">مسح القرعة</button>` : ""}
+           ${rosterLocked ? `<button id="btn-clear-draw" class="btn btn-danger-outline" type="button">🔓 مسح القرعة وإعادة فتح القائمة</button>` : ""}
          </div>`
       : "";
 
@@ -525,18 +527,18 @@
                 <td><span class="rank-pill">${idx + 1}</span></td>
                 <td class="name-col"><span class="player-name">${esc(p.name)}</span></td>
                 <td>${esc(p.wilaya || "—")}</td>
-                ${isOwner ? `<td class="no-print"><button class="roster-del" data-del-idx="${idx}" type="button" title="حذف">×</button></td>` : ""}
+                ${canEditRoster ? `<td class="no-print"><button class="roster-del" data-del-idx="${idx}" type="button" title="حذف اللاعب قبل القرعة">×</button></td>` : ""}
               </tr>
             `
           )
           .join("")
-      : `<tr><td colspan="${isOwner ? 4 : 3}" style="padding:20px;color:#52635b">لا توجد أسماء مسجلة في فئة ${divTitle} بعد.</td></tr>`;
+      : `<tr><td colspan="${canEditRoster ? 4 : 3}" style="padding:20px;color:#52635b">لا توجد أسماء مسجلة في فئة ${divTitle} بعد.</td></tr>`;
 
-    const ownerEditorHtml = isOwner
+    const ownerEditorHtml = canEditRoster
       ? `
         <div class="card setup-card">
-          <h2>إدارة القائمة الاسمية (${divTitle})</h2>
-          <p class="setup-hint">أضف لاعبًا واحدًا أو الصق قائمة كاملة (اسم في كل سطر: <strong>الاسم - الولاية</strong>).</p>
+          <h2>إضافة أو حذف اللاعبين قبل القرعة (${divTitle})</h2>
+          <p class="setup-hint">يمكنك إضافة لاعب جديد أو حذف أي مشارك من القائمة الآن. تُقفل القائمة تلقائيًا بمجرد إجراء القرعة.</p>
           <div class="setup-form">
             <div class="roster-form-row">
               <input id="roster-add-name" class="roster-input" type="text" placeholder="الاسم الكامل" />
@@ -553,15 +555,25 @@
           </div>
         </div>
       `
+      : isOwner && rosterLocked
+      ? `
+        <div class="card setup-card">
+          <h2>🔒 القائمة الاسمية مغلقة بعد القرعة</h2>
+          <p class="setup-hint">
+            تم إجراء القرعة وتوزيع اللاعبين على <strong>${div.groups.length} مجموعات</strong>، لذلك تم قفل الإضافة والحذف حفاظًا على سلامة الجدول.
+            لإضافة أو حذف لاعبين، اضغط <strong>«🔓 مسح القرعة وإعادة فتح القائمة»</strong> أعلاه.
+          </p>
+          <div style="margin-top:12px"><button id="btn-goto-groups" class="btn btn-primary" type="button">عرض المجموعات والجولات ←</button></div>
+        </div>
+      `
       : `
         <div class="card setup-card">
           <h2>شفافية القرعة الإلكترونية</h2>
           <p class="setup-hint">
             تعرض هذه الصفحة القائمة الاسمية الرسمية الكاملة لفئة <strong>${divTitle}</strong>.
-            لا يمكن لأي زائر تعديل الأسماء أو إجراء القرعة؛ تُدار القرعة إلكترونيًا وبعشوائية تشفيرية
-            (<code>crypto.getRandomValues</code>) من طرف صاحب المشروع أمام الحضور، ثم تُنشر فورًا لجميع المتابعين.
+            لا يمكن لأي زائر تعديل الأسماء أو إجراء القرعة؛ تُدار القائمة والقرعة إلكترونيًا من طرف صاحب المشروع فقط قبل انطلاق الدورة.
           </p>
-          ${div.groups.length > 0 ? `<div style="margin-top:12px"><button id="btn-goto-groups" class="btn btn-primary" type="button">عرض المجموعات والجولات ←</button></div>` : ""}
+          ${rosterLocked ? `<div style="margin-top:12px"><button id="btn-goto-groups" class="btn btn-primary" type="button">عرض المجموعات والجولات ←</button></div>` : ""}
         </div>
       `;
 
@@ -575,10 +587,10 @@
           ${drawControlsHtml}
         </div>
         <div id="draw-spotlight" class="draw-spotlight">
-          <div id="spotlight-name" class="spotlight-name">${div.groups.length > 0 ? "✅ تم توزيع اللاعبين على المجموعات" : "جاهز لبدء القرعة الإلكترونية"}</div>
-          <div id="spotlight-meta" class="spotlight-meta">${div.groups.length > 0 ? `${div.groups.length} مجموعات • اضغط «المجموعات والجولات» لمشاهدة الجدول` : `سيُوزّع ${div.roster.length} مشاركًا عشوائيًا عند بدء القرعة`}</div>
+          <div id="spotlight-name" class="spotlight-name">${rosterLocked ? "✅ تم توزيع اللاعبين على المجموعات" : "جاهز لبدء القرعة الإلكترونية"}</div>
+          <div id="spotlight-meta" class="spotlight-meta">${rosterLocked ? `${div.groups.length} مجموعات • اضغط «المجموعات والجولات» لمشاهدة الجدول` : `سيُوزّع ${div.roster.length} مشاركًا عشوائيًا عند بدء القرعة`}</div>
         </div>
-        <div class="draw-progress"><div id="draw-progress-bar" class="draw-progress-bar" style="width:${div.groups.length > 0 ? "100%" : "0%"}"></div></div>
+        <div class="draw-progress"><div id="draw-progress-bar" class="draw-progress-bar" style="width:${rosterLocked ? "100%" : "0%"}"></div></div>
         ${drawMetaHtml}
       </div>
 
@@ -586,7 +598,7 @@
         <div class="card">
           <div class="section-head">
             <h2>القائمة الاسمية الرسمية (${divTitle})</h2>
-            <p>${div.roster.length} مشارك(ة)</p>
+            <p>${div.roster.length} مشارك(ة) • ${rosterLocked ? "🔒 مغلقة بعد القرعة" : "🟢 مفتوحة قبل القرعة"}</p>
           </div>
           <div class="table-wrap">
             <table>
@@ -595,7 +607,7 @@
                   <th>#</th>
                   <th class="name-col">الاسم واللقب</th>
                   <th>الولاية</th>
-                  ${isOwner ? `<th class="no-print">حذف</th>` : ""}
+                  ${canEditRoster ? `<th class="no-print">حذف</th>` : ""}
                 </tr>
               </thead>
               <tbody>${rosterRows}</tbody>
@@ -617,64 +629,70 @@
       if (fastBtn) fastBtn.addEventListener("click", () => runElectronicDraw(false));
       if (clearBtn) {
         clearBtn.addEventListener("click", () => {
-          if (!confirm("هل تريد مسح القرعة والعودة لحالة «بانتظار القرعة» مع الاحتفاظ بالقائمة الاسمية؟")) return;
+          if (!confirm("هل تريد مسح القرعة وإعادة فتح القائمة لإضافة أو حذف اللاعبين؟")) return;
           div.groups = [];
           div.knockout = {};
           div.drawMeta = null;
           saveDraftIfOwner();
           render();
-          showToast("تم مسح القرعة. القائمة الاسمية محفوظة.");
+          showToast("تم مسح القرعة وإعادة فتح القائمة للتعديل.");
         });
       }
 
-      document.getElementById("btn-roster-add").addEventListener("click", () => {
-        const name = document.getElementById("roster-add-name").value.trim();
-        const wilaya = document.getElementById("roster-add-wilaya").value.trim();
-        if (!name) return showToast("أدخل اسم اللاعب(ة) أولًا.");
-        div.roster.push({ name, wilaya });
-        saveDraftIfOwner();
-        render();
-      });
-
-      const parseBulk = () =>
-        (document.getElementById("roster-bulk-input").value || "")
-          .split(/\r?\n/)
-          .map((l) => l.trim())
-          .filter(Boolean)
-          .map((line) => {
-            const parts = line.split(/[-–—,]/).map((s) => s.trim());
-            return { name: parts[0], wilaya: parts[1] || "" };
-          });
-
-      document.getElementById("btn-roster-bulk").addEventListener("click", () => {
-        const parsed = parseBulk();
-        if (parsed.length === 0) return showToast("الصق قائمة الأسماء أولًا.");
-        div.roster = parsed;
-        div.groups = [];
-        div.knockout = {};
-        div.drawMeta = null;
-        saveDraftIfOwner();
-        render();
-        showToast(`تم تحديث القائمة (${parsed.length}).`);
-      });
-
-      document.getElementById("btn-roster-append").addEventListener("click", () => {
-        const parsed = parseBulk();
-        if (parsed.length === 0) return showToast("الصق قائمة الأسماء أولًا.");
-        div.roster.push(...parsed);
-        saveDraftIfOwner();
-        render();
-        showToast(`تمت إضافة ${parsed.length} مشارك(ة).`);
-      });
-
-      container.querySelectorAll("[data-del-idx]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const idx = Number(btn.dataset.delIdx);
-          div.roster.splice(idx, 1);
+      if (canEditRoster) {
+        document.getElementById("btn-roster-add").addEventListener("click", () => {
+          if (div.groups.length > 0) return showToast("القائمة مغلقة بعد القرعة.");
+          const name = document.getElementById("roster-add-name").value.trim();
+          const wilaya = document.getElementById("roster-add-wilaya").value.trim();
+          if (!name) return showToast("أدخل اسم اللاعب(ة) أولًا.");
+          div.roster.push({ name, wilaya });
           saveDraftIfOwner();
           render();
+          showToast(`تمت إضافة "${name}" إلى القائمة.`);
         });
-      });
+
+        const parseBulk = () =>
+          (document.getElementById("roster-bulk-input").value || "")
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .map((line) => {
+              const parts = line.split(/[-–—,]/).map((s) => s.trim());
+              return { name: parts[0], wilaya: parts[1] || "" };
+            });
+
+        document.getElementById("btn-roster-bulk").addEventListener("click", () => {
+          if (div.groups.length > 0) return showToast("القائمة مغلقة بعد القرعة.");
+          const parsed = parseBulk();
+          if (parsed.length === 0) return showToast("الصق قائمة الأسماء أولًا.");
+          div.roster = parsed;
+          saveDraftIfOwner();
+          render();
+          showToast(`تم تحديث القائمة (${parsed.length}).`);
+        });
+
+        document.getElementById("btn-roster-append").addEventListener("click", () => {
+          if (div.groups.length > 0) return showToast("القائمة مغلقة بعد القرعة.");
+          const parsed = parseBulk();
+          if (parsed.length === 0) return showToast("الصق قائمة الأسماء أولًا.");
+          div.roster.push(...parsed);
+          saveDraftIfOwner();
+          render();
+          showToast(`تمت إضافة ${parsed.length} مشارك(ة).`);
+        });
+
+        container.querySelectorAll("[data-del-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            if (div.groups.length > 0) return showToast("القائمة مغلقة بعد القرعة.");
+            const idx = Number(btn.dataset.delIdx);
+            const removed = div.roster[idx];
+            div.roster.splice(idx, 1);
+            saveDraftIfOwner();
+            render();
+            if (removed) showToast(`تم حذف "${removed.name}" من القائمة.`);
+          });
+        });
+      }
     }
   }
 
