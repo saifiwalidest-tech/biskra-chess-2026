@@ -24,14 +24,22 @@
       </div>
 
       <div class="hero-actions no-print">
+        <button id="btn-owner-auth" class="btn btn-gold" type="button">🔐 دخول المالك</button>
+        <button id="btn-publish" class="btn btn-primary owner-only" type="button">☁️ حفظ ونشر للجميع</button>
+        <button id="btn-refresh" class="btn btn-light" type="button">↻ تحديث النتائج</button>
         <button id="btn-export" class="btn btn-light" type="button">تصدير JSON</button>
-        <label class="btn btn-light file-label">
+        <label class="btn btn-light file-label owner-only">
           استيراد JSON
           <input id="input-import" type="file" accept="application/json" hidden />
         </label>
         <button id="btn-print" class="btn btn-light" type="button">طباعة / PDF</button>
-        <button id="btn-reset" class="btn btn-danger-outline" type="button">إعادة ضبط</button>
+        <button id="btn-reset" class="btn btn-danger-outline owner-only" type="button">إعادة ضبط</button>
       </div>
+    </div>
+
+    <div class="container mode-banner no-print" id="mode-banner">
+      <span id="mode-text">👁️ وضع المشاهدة فقط — التعديل متاح لصاحب المشروع فقط.</span>
+      <span id="sync-meta" class="sync-meta"></span>
     </div>
 
     <div class="container hero-controls no-print">
@@ -81,11 +89,10 @@
             <p>يتأهل تلقائيًا متصدر كل مجموعة (7 متصدرين في فئة الذكور). يُكمل أفضل صاحب مركز ثانٍ عبر جميع المجموعات العدد إلى <strong>8 متأهلين</strong> وفق: النقاط ← معامل SB ← عدد الانتصارات.</p>
           </div>
           <div class="rule-item">
-            <h3>4. شجرة الإقصائيات (8 لاعبين)</h3>
-            <p>تُوزّع المراكز آليًا بنظام التصنيف الكلاسيكي: <strong>#1 × #8</strong>، <strong>#4 × #5</strong>، <strong>#2 × #7</strong>، <strong>#3 × #6</strong>. الفائزون يعبرون إلى نصف النهائي، ثم النهائي ومباراة تحديد المركز الثالث.</p>
+            <h3>4. صلاحية التعديل (حماية GitHub)</h3>
+            <p>الموقع مفتوح للجميع للمشاهدة فقط. تعديل النتائج ونشرها لا يعمل إلا بعد مصادقة صاحب المستودع عبر رمز وصول GitHub (PAT) المحفوظ على جهازه فقط، ولا يمكن لأي زائر آخر التأثير على النتائج الرسمية.</p>
           </div>
         </div>
-        <p class="storage-note">تُحفظ جميع النتائج تلقائيًا في متصفحك (<code>localStorage</code>) ويمكنك تصدير نسخة احتياطية JSON في أي وقت.</p>
       </div>
     </section>
   </main>
@@ -97,6 +104,23 @@
       <span>نظام إدارة دورة الشطرنج (المجموعات + الإقصائيات)</span>
     </div>
   </footer>
+
+  <!-- Owner Login Modal -->
+  <div id="owner-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="owner-modal-title">
+    <div class="modal-card">
+      <h2 id="owner-modal-title">🔐 دخول صاحب المشروع</h2>
+      <p class="modal-desc">
+        أدخل رمز وصول GitHub الخاص بحسابك (<code>saifiwalidest-tech</code>) لتفعيل وضع التعديل والنشر من هذا الجهاز فقط.
+        يُحفظ الرمز محليًا على جهازك ولا يُرفع إلى أي خادم.
+      </p>
+      <input id="owner-token-input" type="password" dir="ltr" placeholder="github_pat_... أو ghp_..." autocomplete="off" />
+      <p id="owner-error" class="modal-error"></p>
+      <div class="modal-actions">
+        <button id="btn-owner-confirm" class="btn btn-primary" type="button">تحقق وتفعيل التعديل</button>
+        <button id="btn-owner-cancel" class="btn btn-outline" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

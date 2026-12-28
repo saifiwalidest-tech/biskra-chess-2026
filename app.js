@@ -1,30 +1,49 @@
 (() => {
-  const STORAGE_KEY = "biskra_chess_2026_v1";
+  const REPO_OWNER = "saifiwalidest-tech";
+  const REPO_NAME = "biskra-chess-2026";
+  const STATE_PATH = "state.json";
+  const TOKEN_KEY = "biskra_chess_owner_token_v1";
+  const DRAFT_KEY = "biskra_chess_owner_draft_v1";
   const ARABIC_LETTERS = ["أ", "ب", "ج", "د", "ه", "و", "ز", "ح", "ط", "ي", "ك", "ل"];
 
-  let state = loadState();
+  let state = cloneInitial();
   let activeDivision = "men";
   let activeView = "groups";
+  let ownerToken = localStorage.getItem(TOKEN_KEY) || "";
+  let isOwner = false;
+  let dirty = false;
+  let lastUpdated = null;
 
   function cloneInitial() {
     return JSON.parse(JSON.stringify(window.INITIAL_TOURNAMENT_DATA));
   }
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.men && parsed.women) return parsed;
-      }
-    } catch (_) {
-      // ignore corrupted localStorage and fall back to initial data
+  function setOwnerUI() {
+    document.body.classList.toggle("owner-mode", isOwner);
+    const authBtn = document.getElementById("btn-owner-auth");
+    const modeText = document.getElementById("mode-text");
+    const syncMeta = document.getElementById("sync-meta");
+
+    if (isOwner) {
+      authBtn.textContent = "🔓 خروج المالك";
+      modeText.textContent = dirty
+        ? "✏️ وضع المالك — لديك تعديلات غير منشورة (اضغط «حفظ ونشر للجميع»)."
+        : "✏️ وضع المالك مفعّل — يمكنك التعديل والنشر لجميع المتابعين.";
+    } else {
+      authBtn.textContent = "🔐 دخول المالك";
+      modeText.textContent = "👁️ وضع المشاهدة فقط — التعديل متاح لصاحب المشروع فقط.";
     }
-    return cloneInitial();
+
+    syncMeta.textContent = lastUpdated
+      ? `آخر تحديث رسمي: ${new Date(lastUpdated).toLocaleString("ar-DZ")}`
+      : "البيانات الرسمية الأولية";
   }
 
-  function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  function saveDraftIfOwner() {
+    if (!isOwner) return;
+    dirty = true;
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ state, savedAt: new Date().toISOString() }));
+    setOwnerUI();
   }
 
   function showToast(msg) {
@@ -32,7 +51,7 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => el.classList.remove("show"), 2200);
+    showToast._timer = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
   function esc(str) {
@@ -45,7 +64,120 @@
 
   function fmt(num) {
     const r = Math.round(num * 100) / 100;
-    return Number.isInteger(r) ? String(r) : r.toFixed(r * 2 % 1 === 0 ? 1 : 2);
+    return Number.isInteger(r) ? String(r) : r.toFixed((r * 2) % 1 === 0 ? 1 : 2);
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  async function verifyOwnerToken(token) {
+    if (!token) return false;
+    try {
+      const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`, {
+        headers: {
+          Authorization: `token ${token}`,
+          Accept: "application/vnd.github+json",
+        },
+        cache: "no-store",
+      });
+      if (!res.ok) return false;
+      const repo = await res.json();
+      return Boolean(repo && repo.permissions && repo.permissions.push);
+    } catch {
+      return false;
+    }
+  }
+
+  async function fetchOfficialState(showMsg = false) {
+    const ts = Date.now();
+    const urls = [
+      `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/main/${STATE_PATH}?t=${ts}`,
+      `./${STATE_PATH}?t=${ts}`,
+    ];
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const nextState = data && data.men && data.women ? { men: data.men, women: data.women } : null;
+        if (nextState) {
+          state = nextState;
+          lastUpdated = data.updatedAt || null;
+          dirty = false;
+          render();
+          setOwnerUI();
+          if (showMsg) showToast("تم تحديث النتائج الرسمية.");
+          return true;
+        }
+      } catch {
+        // try fallback URL
+      }
+    }
+    render();
+    setOwnerUI();
+    return false;
+  }
+
+  async function publishStateToGitHub() {
+    if (!isOwner || !ownerToken) {
+      showToast("سجّل الدخول كمالك أولًا.");
+      return;
+    }
+    const publishBtn = document.getElementById("btn-publish");
+    publishBtn.disabled = true;
+    publishBtn.textContent = "⏳ جارٍ النشر...";
+    try {
+      const apiUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${STATE_PATH}`;
+      let sha = undefined;
+      const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, {
+        headers: {
+          Authorization: `token ${ownerToken}`,
+          Accept: "application/vnd.github+json",
+        },
+        cache: "no-store",
+      });
+      if (getRes.ok) {
+        const current = await getRes.json();
+        sha = current.sha;
+      }
+
+      const updatedAt = new Date().toISOString();
+      const payload = JSON.stringify({ updatedAt, men: state.men, women: state.women }, null, 2);
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `token ${ownerToken}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: `chore: update official chess results (${updatedAt.slice(0, 16)})`,
+          content: utf8ToBase64(payload),
+          ...(sha ? { sha } : {}),
+          branch: "main",
+        }),
+      });
+
+      if (!putRes.ok) {
+        const err = await putRes.json().catch(() => ({}));
+        throw new Error(err.message || `HTTP ${putRes.status}`);
+      }
+
+      lastUpdated = updatedAt;
+      dirty = false;
+      localStorage.removeItem(DRAFT_KEY);
+      setOwnerUI();
+      showToast("✅ تم حفظ النتائج ونشرها لجميع المتصفحات!");
+    } catch (err) {
+      showToast(`تعذر النشر: ${err.message}`);
+    } finally {
+      publishBtn.disabled = false;
+      publishBtn.textContent = "☁️ حفظ ونشر للجميع";
+    }
   }
 
   function computeGroupStandings(group) {
@@ -83,17 +215,14 @@
       }
     }
 
-    // Sonneborn-Berger: sum of defeated opponents' points + 0.5 * drawn opponents' points
     for (const m of group.matches) {
       if (!m.result) continue;
       const w = stats[m.white];
       const b = stats[m.black];
       if (!w || !b) continue;
-      if (m.result === "1-0") {
-        w.sb += b.points;
-      } else if (m.result === "0-1") {
-        b.sb += w.points;
-      } else if (m.result === "1/2") {
+      if (m.result === "1-0") w.sb += b.points;
+      else if (m.result === "0-1") b.sb += w.points;
+      else if (m.result === "1/2") {
         w.sb += b.points * 0.5;
         b.sb += w.points * 0.5;
       }
@@ -120,13 +249,10 @@
 
     const rows = Object.values(stats);
     const pointsCount = {};
-    for (const r of rows) {
-      pointsCount[r.points] = (pointsCount[r.points] || 0) + 1;
-    }
+    for (const r of rows) pointsCount[r.points] = (pointsCount[r.points] || 0) + 1;
 
     rows.sort((a, b) => {
       if (b.points !== a.points) return b.points - a.points;
-      // Direct encounter only when exactly two players share the same score
       if (pointsCount[a.points] === 2) {
         const h2h = headToHead(a.id, b.id);
         if (h2h !== 0) return h2h;
@@ -226,11 +352,19 @@
   }
 
   function renderWomenSetup() {
+    if (!isOwner) {
+      return `
+        <div class="card setup-card">
+          <h2>منافسة الإناث</h2>
+          <p class="setup-hint">لم يتم نشر مجموعات الإناث بعد من طرف صاحب المشروع.</p>
+        </div>
+      `;
+    }
     return `
       <div class="card setup-card">
         <h2>إعداد منافسة الإناث (مجموعات ثم إقصائيات)</h2>
         <p class="setup-hint">
-          أدخلي أسماء اللاعبات (لاعبة في كل سطر)، ويمكن إضافة الولاية بعد فاصلة أو شرطة، مثل:
+          أدخل أسماء اللاعبات (لاعبة في كل سطر)، ويمكن إضافة الولاية بعد فاصلة أو شرطة، مثل:
           <strong>أمينة بن علي - بسكرة</strong>
         </p>
         <div class="setup-form">
@@ -250,7 +384,6 @@
   }
 
   function generateRoundRobinMatches(groupId, players) {
-    // Exact standard 4-player Berger table matching the official Men's schedule
     if (players.length === 4) {
       const [p1, p2, p3, p4] = players;
       return [
@@ -262,7 +395,6 @@
         { id: `${groupId}-R3-M2`, round: 3, white: p3.id, black: p4.id, result: null },
       ];
     }
-    // Generic circle method for non-4 groups
     const list = [...players];
     if (list.length % 2 === 1) list.push(null);
     const n = list.length;
@@ -290,11 +422,9 @@
   }
 
   function generateWomenGroups() {
+    if (!isOwner) return;
     const raw = document.getElementById("women-players-input").value || "";
-    const lines = raw
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+    const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     if (lines.length < 4) {
       showToast("يرجى إدخال 4 لاعبات على الأقل.");
       return;
@@ -302,11 +432,7 @@
 
     const players = lines.map((line, i) => {
       const parts = line.split(/[-–—,]/).map((s) => s.trim());
-      return {
-        name: parts[0],
-        wilaya: parts[1] || "",
-        order: i,
-      };
+      return { name: parts[0], wilaya: parts[1] || "", order: i };
     });
 
     const numGroups = Math.max(1, Math.round(players.length / 4));
@@ -317,39 +443,46 @@
       matches: [],
     }));
 
-    // Snake seeding across groups
     players.forEach((p, idx) => {
       const row = Math.floor(idx / numGroups);
       const col = idx % numGroups;
       const gIdx = row % 2 === 0 ? col : numGroups - 1 - col;
       const group = groups[gIdx];
       const seed = group.players.length + 1;
-      group.players.push({
-        id: `${group.id}-${seed}`,
-        seed,
-        name: p.name,
-        wilaya: p.wilaya,
-      });
+      group.players.push({ id: `${group.id}-${seed}`, seed, name: p.name, wilaya: p.wilaya });
     });
 
-    for (const g of groups) {
-      g.matches = generateRoundRobinMatches(g.id, g.players);
-    }
+    for (const g of groups) g.matches = generateRoundRobinMatches(g.id, g.players);
 
     state.women.groups = groups;
     state.women.knockout = {};
-    saveState();
+    saveDraftIfOwner();
     render();
-    showToast(`تم توليد ${groups.length} مجموعات بنجاح.`);
+    showToast(`تم توليد ${groups.length} مجموعات. اضغط «حفظ ونشر للجميع».`);
+  }
+
+  function renderMatchCenter(group, m) {
+    if (isOwner) {
+      return `
+        <div class="result-btns no-print">
+          <button class="r-btn ${m.result === "1-0" ? "active" : ""}" data-group="${group.id}" data-match="${m.id}" data-res="1-0" title="فوز الأبيض">1-0</button>
+          <button class="r-btn ${m.result === "1/2" ? "active" : ""}" data-group="${group.id}" data-match="${m.id}" data-res="1/2" title="تعادل">½</button>
+          <button class="r-btn ${m.result === "0-1" ? "active" : ""}" data-group="${group.id}" data-match="${m.id}" data-res="0-1" title="فوز الأسود">0-1</button>
+          ${m.result ? `<button class="r-btn clear" data-group="${group.id}" data-match="${m.id}" data-res="" title="مسح">×</button>` : ""}
+        </div>
+      `;
+    }
+    const label = m.result === "1-0" ? "1 - 0" : m.result === "0-1" ? "0 - 1" : m.result === "1/2" ? "½ - ½" : "—";
+    return `<span class="result-pill ${m.result ? "done" : ""}">${label}</span>`;
   }
 
   function renderGroups(summary) {
+    const container = document.getElementById("view-groups");
     const div = state[activeDivision];
     if (div.groups.length === 0) {
-      document.getElementById("view-groups").innerHTML = renderWomenSetup();
-      document
-        .getElementById("btn-generate-women")
-        .addEventListener("click", generateWomenGroups);
+      container.innerHTML = renderWomenSetup();
+      const genBtn = document.getElementById("btn-generate-women");
+      if (genBtn) genBtn.addEventListener("click", generateWomenGroups);
       return;
     }
 
@@ -401,12 +534,7 @@
                           <span class="p-n">⚪ ${esc(w.name)}</span>
                           ${w.wilaya ? `<span class="p-w">(${esc(w.wilaya)})</span>` : ""}
                         </div>
-                        <div class="result-btns no-print">
-                          <button class="r-btn ${m.result === "1-0" ? "active" : ""}" data-group="${group.id}" data-match="${m.id}" data-res="1-0" title="فوز الأبيض">1-0</button>
-                          <button class="r-btn ${m.result === "1/2" ? "active" : ""}" data-group="${group.id}" data-match="${m.id}" data-res="1/2" title="تعادل">½</button>
-                          <button class="r-btn ${m.result === "0-1" ? "active" : ""}" data-group="${group.id}" data-match="${m.id}" data-res="0-1" title="فوز الأسود">0-1</button>
-                          ${m.result ? `<button class="r-btn clear" data-group="${group.id}" data-match="${m.id}" data-res="" title="مسح">×</button>` : ""}
-                        </div>
+                        ${renderMatchCenter(group, m)}
                         <div class="side black ${m.result === "0-1" ? "winner" : ""}">
                           <span class="p-n">⚫ ${esc(b.name)}</span>
                           ${b.wilaya ? `<span class="p-w">(${esc(b.wilaya)})</span>` : ""}
@@ -449,28 +577,29 @@
       .join("");
 
     const extraToolbar =
-      activeDivision === "women"
+      isOwner && activeDivision === "women"
         ? `<div class="no-print" style="margin-bottom:14px;display:flex;justify-content:flex-end;">
              <button id="btn-clear-women" class="btn btn-outline" type="button">تعديل قائمة اللاعبات وإعادة التوليد</button>
            </div>`
         : "";
 
-    const container = document.getElementById("view-groups");
     container.innerHTML = `${extraToolbar}<div class="groups-grid">${cardsHtml}</div>`;
 
-    container.querySelectorAll(".r-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const gid = btn.dataset.group;
-        const mid = btn.dataset.match;
-        const res = btn.dataset.res || null;
-        const group = state[activeDivision].groups.find((g) => g.id === gid);
-        const match = group && group.matches.find((m) => m.id === mid);
-        if (!match) return;
-        match.result = res;
-        saveState();
-        render();
+    if (isOwner) {
+      container.querySelectorAll(".r-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const gid = btn.dataset.group;
+          const mid = btn.dataset.match;
+          const res = btn.dataset.res || null;
+          const group = state[activeDivision].groups.find((g) => g.id === gid);
+          const match = group && group.matches.find((m) => m.id === mid);
+          if (!match) return;
+          match.result = res;
+          saveDraftIfOwner();
+          render();
+        });
       });
-    });
+    }
 
     const clearWomenBtn = document.getElementById("btn-clear-women");
     if (clearWomenBtn) {
@@ -478,7 +607,7 @@
         if (!confirm("هل تريد مسح مجموعات الإناث وإدخال قائمة جديدة؟")) return;
         state.women.groups = [];
         state.women.knockout = {};
-        saveState();
+        saveDraftIfOwner();
         render();
       });
     }
@@ -488,9 +617,8 @@
     const container = document.getElementById("view-qualifiers");
     if (summary.groupStandings.length === 0) {
       container.innerHTML = renderWomenSetup();
-      document
-        .getElementById("btn-generate-women")
-        .addEventListener("click", generateWomenGroups);
+      const genBtn = document.getElementById("btn-generate-women");
+      if (genBtn) genBtn.addEventListener("click", generateWomenGroups);
       return;
     }
 
@@ -623,6 +751,14 @@
       `;
     };
 
+    const actionsHtml = isOwner
+      ? `<div class="ko-actions no-print">
+           <button class="r-btn ${res === "A" ? "active" : ""}" data-ko="${key}" data-val="A" ${!pA || !pB ? "disabled" : ""}>فوز 1</button>
+           <button class="r-btn ${res === "B" ? "active" : ""}" data-ko="${key}" data-val="B" ${!pA || !pB ? "disabled" : ""}>فوز 2</button>
+           ${res ? `<button class="r-btn clear" data-ko="${key}" data-val="">×</button>` : ""}
+         </div>`
+      : "";
+
     return `
       <div class="ko-card ${extraClass}">
         <div class="ko-meta">
@@ -631,11 +767,7 @@
         </div>
         ${slot(pA, "A", "يُحدد لاحقًا")}
         ${slot(pB, "B", "يُحدد لاحقًا")}
-        <div class="ko-actions no-print">
-          <button class="r-btn ${res === "A" ? "active" : ""}" data-ko="${key}" data-val="A" ${!pA || !pB ? "disabled" : ""}>فوز 1</button>
-          <button class="r-btn ${res === "B" ? "active" : ""}" data-ko="${key}" data-val="B" ${!pA || !pB ? "disabled" : ""}>فوز 2</button>
-          ${res ? `<button class="r-btn clear" data-ko="${key}" data-val="">×</button>` : ""}
-        </div>
+        ${actionsHtml}
       </div>
     `;
   }
@@ -644,9 +776,8 @@
     const container = document.getElementById("view-knockout");
     if (summary.groupStandings.length === 0) {
       container.innerHTML = renderWomenSetup();
-      document
-        .getElementById("btn-generate-women")
-        .addEventListener("click", generateWomenGroups);
+      const genBtn = document.getElementById("btn-generate-women");
+      if (genBtn) genBtn.addEventListener("click", generateWomenGroups);
       return;
     }
 
@@ -703,19 +834,18 @@
       </div>
     `;
 
-    container.querySelectorAll("[data-ko]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const key = btn.dataset.ko;
-        const val = btn.dataset.val;
-        if (!val) {
-          delete state[activeDivision].knockout[key];
-        } else {
-          state[activeDivision].knockout[key] = val;
-        }
-        saveState();
-        render();
+    if (isOwner) {
+      container.querySelectorAll("[data-ko]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.ko;
+          const val = btn.dataset.val;
+          if (!val) delete state[activeDivision].knockout[key];
+          else state[activeDivision].knockout[key] = val;
+          saveDraftIfOwner();
+          render();
+        });
       });
-    });
+    }
   }
 
   function render() {
@@ -726,7 +856,59 @@
     renderKnockout(summary);
   }
 
-  // Event bindings
+  // Modal helpers
+  const modal = document.getElementById("owner-modal");
+  const tokenInput = document.getElementById("owner-token-input");
+  const modalErr = document.getElementById("owner-error");
+
+  document.getElementById("btn-owner-auth").addEventListener("click", () => {
+    if (isOwner) {
+      if (dirty && !confirm("لديك تعديلات غير منشورة. هل تريد الخروج من وضع المالك؟")) return;
+      isOwner = false;
+      ownerToken = "";
+      dirty = false;
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(DRAFT_KEY);
+      setOwnerUI();
+      fetchOfficialState(false);
+      showToast("تم العودة إلى وضع المشاهدة فقط.");
+      return;
+    }
+    modalErr.textContent = "";
+    tokenInput.value = "";
+    modal.classList.remove("hidden");
+    tokenInput.focus();
+  });
+
+  document.getElementById("btn-owner-cancel").addEventListener("click", () => {
+    modal.classList.add("hidden");
+  });
+
+  document.getElementById("btn-owner-confirm").addEventListener("click", async () => {
+    const candidate = tokenInput.value.trim();
+    if (!candidate) {
+      modalErr.textContent = "أدخل رمز GitHub أولًا.";
+      return;
+    }
+    modalErr.textContent = "جارٍ التحقق من الصلاحية...";
+    const ok = await verifyOwnerToken(candidate);
+    if (!ok) {
+      modalErr.textContent = "الرمز غير صالح أو لا يملك صلاحية التعديل على هذا المستودع.";
+      return;
+    }
+    ownerToken = candidate;
+    isOwner = true;
+    localStorage.setItem(TOKEN_KEY, ownerToken);
+    modal.classList.add("hidden");
+    setOwnerUI();
+    render();
+    showToast("✅ تم تفعيل وضع المالك بنجاح!");
+  });
+
+  document.getElementById("btn-publish").addEventListener("click", publishStateToGitHub);
+  document.getElementById("btn-refresh").addEventListener("click", () => fetchOfficialState(true));
+
+  // Tabs & Division switcher
   document.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".seg-btn").forEach((b) => {
@@ -751,7 +933,7 @@
   });
 
   document.getElementById("btn-export").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
+    const blob = new Blob([JSON.stringify({ updatedAt: lastUpdated, ...state }, null, 2)], {
       type: "application/json",
     });
     const a = document.createElement("a");
@@ -759,10 +941,11 @@
     a.download = "biskra-chess-2026-backup.json";
     a.click();
     URL.revokeObjectURL(a.href);
-    showToast("تم تصدير النسخة الاحتياطية بنجاح.");
+    showToast("تم تصدير النسخة الاحتياطية.");
   });
 
   document.getElementById("input-import").addEventListener("change", (ev) => {
+    if (!isOwner) return;
     const file = ev.target.files && ev.target.files[0];
     if (!file) return;
     const reader = new FileReader();
@@ -770,10 +953,10 @@
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed.men || !parsed.women) throw new Error("invalid");
-        state = parsed;
-        saveState();
+        state = { men: parsed.men, women: parsed.women };
+        saveDraftIfOwner();
         render();
-        showToast("تم استيراد النتائج بنجاح.");
+        showToast("تم استيراد النتائج. اضغط «حفظ ونشر للجميع».");
       } catch {
         showToast("ملف JSON غير صالح.");
       }
@@ -782,17 +965,42 @@
     reader.readAsText(file);
   });
 
-  document.getElementById("btn-print").addEventListener("click", () => {
-    window.print();
-  });
+  document.getElementById("btn-print").addEventListener("click", () => window.print());
 
   document.getElementById("btn-reset").addEventListener("click", () => {
+    if (!isOwner) return;
     if (!confirm("هل تريد إعادة ضبط جميع النتائج إلى البداية؟")) return;
     state = cloneInitial();
-    saveState();
+    saveDraftIfOwner();
     render();
-    showToast("تمت إعادة الضبط.");
+    showToast("تمت إعادة الضبط محليًا. اضغط «حفظ ونشر للجميع» لتثبيتها.");
   });
 
-  render();
+  // Boot: always fetch official read-only state first; restore owner mode only if saved token is valid
+  (async () => {
+    await fetchOfficialState(false);
+    if (ownerToken) {
+      const ok = await verifyOwnerToken(ownerToken);
+      if (ok) {
+        isOwner = true;
+        try {
+          const draftRaw = localStorage.getItem(DRAFT_KEY);
+          if (draftRaw) {
+            const draft = JSON.parse(draftRaw);
+            if (draft?.state?.men && draft?.state?.women && (!lastUpdated || draft.savedAt > lastUpdated)) {
+              state = draft.state;
+              dirty = true;
+            }
+          }
+        } catch {
+          // ignore draft parse error
+        }
+      } else {
+        ownerToken = "";
+        localStorage.removeItem(TOKEN_KEY);
+      }
+      setOwnerUI();
+      render();
+    }
+  })();
 })();
