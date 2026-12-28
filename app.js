@@ -908,6 +908,33 @@
   document.getElementById("btn-publish").addEventListener("click", publishStateToGitHub);
   document.getElementById("btn-refresh").addEventListener("click", () => fetchOfficialState(true));
 
+  // QR Share Modal & Copy Link
+  const SITE_URL = `https://${REPO_OWNER}.github.io/${REPO_NAME}/`;
+  const qrModal = document.getElementById("qr-modal");
+
+  async function copySiteLink() {
+    try {
+      await navigator.clipboard.writeText(SITE_URL);
+      showToast("✅ تم نسخ رابط الموقع!");
+    } catch {
+      const tmp = document.createElement("input");
+      tmp.value = SITE_URL;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand("copy");
+      document.body.removeChild(tmp);
+      showToast("✅ تم نسخ رابط الموقع!");
+    }
+  }
+
+  document.getElementById("btn-share-qr").addEventListener("click", () => qrModal.classList.remove("hidden"));
+  document.getElementById("btn-qr-close").addEventListener("click", () => qrModal.classList.add("hidden"));
+  qrModal.addEventListener("click", (e) => {
+    if (e.target === qrModal) qrModal.classList.add("hidden");
+  });
+  document.getElementById("btn-copy-link").addEventListener("click", copySiteLink);
+  document.getElementById("btn-modal-copy-link").addEventListener("click", copySiteLink);
+
   // Tabs & Division switcher
   document.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {

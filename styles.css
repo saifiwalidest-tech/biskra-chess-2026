@@ -262,6 +262,97 @@ body.owner-mode .mode-banner {
   margin-top: 12px;
 }
 
+/* QR Share Section & Modal */
+.share-section {
+  padding-bottom: 24px;
+}
+
+.share-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 20px;
+}
+
+.share-qr-img {
+  width: 124px;
+  height: 124px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.share-info {
+  flex: 1;
+  min-width: 240px;
+}
+
+.share-info h2 {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+.share-desc {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.share-url {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.share-actions a.btn {
+  text-decoration: none;
+}
+
+.qr-modal-card {
+  text-align: center;
+}
+
+.qr-modal-img {
+  display: block;
+  margin: 10px auto 12px;
+  width: 240px;
+  height: 240px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.qr-modal-url {
+  margin-bottom: 12px;
+}
+
+.qr-modal-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.qr-modal-actions a.btn {
+  text-decoration: none;
+}
+
 .file-label {
   margin: 0;
 }
