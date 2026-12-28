@@ -8,14 +8,45 @@
 
   let state = cloneInitial();
   let activeDivision = "men";
-  let activeView = "groups";
+  let activeView = "roster";
   let ownerToken = localStorage.getItem(TOKEN_KEY) || "";
   let isOwner = false;
   let dirty = false;
   let lastUpdated = null;
+  let isDrawing = false;
+
+  function extractRosterFromGroups(groups) {
+    const out = [];
+    for (const g of groups || []) {
+      for (const p of g.players || []) {
+        out.push({ name: p.name, wilaya: p.wilaya || "" });
+      }
+    }
+    return out;
+  }
+
+  function normalizeDivision(div, fallbackGroups = []) {
+    const safeGroups = Array.isArray(div?.groups) ? div.groups : [];
+    const safeRoster =
+      Array.isArray(div?.roster) && div.roster.length > 0
+        ? div.roster.map((p) => ({ name: String(p.name || "").trim(), wilaya: String(p.wilaya || "").trim() })).filter((p) => p.name)
+        : extractRosterFromGroups(safeGroups.length > 0 ? safeGroups : fallbackGroups);
+    return {
+      label: div?.label || "",
+      roster: safeRoster,
+      groups: safeGroups,
+      knockout: div?.knockout && typeof div.knockout === "object" ? div.knockout : {},
+      drawMeta: div?.drawMeta || null,
+    };
+  }
 
   function cloneInitial() {
-    return JSON.parse(JSON.stringify(window.INITIAL_TOURNAMENT_DATA));
+    const base = JSON.parse(JSON.stringify(window.INITIAL_TOURNAMENT_DATA));
+    const menRoster = extractRosterFromGroups(base.men.groups);
+    return {
+      men: { label: "الذكور", roster: menRoster, groups: [], knockout: {}, drawMeta: null },
+      women: { label: "الإناث", roster: [], groups: [], knockout: {}, drawMeta: null },
+    };
   }
 
   function setOwnerUI() {
@@ -103,7 +134,13 @@
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) continue;
         const data = await res.json();
-        const nextState = data && data.men && data.women ? { men: data.men, women: data.women } : null;
+        const nextState =
+          data && data.men && data.women
+            ? {
+                men: normalizeDivision(data.men, window.INITIAL_TOURNAMENT_DATA.men.groups),
+                women: normalizeDivision(data.women, []),
+              }
+            : null;
         if (nextState) {
           state = nextState;
           lastUpdated = data.updatedAt || null;
@@ -318,27 +355,22 @@
   }
 
   function renderStats(summary) {
-    document.getElementById("badge-men").textContent = state.men.groups.reduce(
-      (s, g) => s + g.players.length,
-      0
-    );
-    document.getElementById("badge-women").textContent = state.women.groups.reduce(
-      (s, g) => s + g.players.length,
-      0
-    );
+    document.getElementById("badge-men").textContent = state.men.roster.length;
+    document.getElementById("badge-women").textContent = state.women.roster.length;
 
+    const div = state[activeDivision];
     const pct = summary.totalMatches
       ? Math.round((summary.playedMatches / summary.totalMatches) * 100)
       : 0;
 
     document.getElementById("stats-strip").innerHTML = `
       <div class="stat-card">
-        <div class="stat-label">عدد المجموعات</div>
-        <div class="stat-value">${state[activeDivision].groups.length}</div>
+        <div class="stat-label">المسجلون في القائمة</div>
+        <div class="stat-value">${div.roster.length}</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">عدد اللاعبين</div>
-        <div class="stat-value">${summary.playerCount}</div>
+        <div class="stat-label">حالة القرعة</div>
+        <div class="stat-value" style="font-size:1.1rem">${div.groups.length > 0 ? `تمت (${div.groups.length} مجموعات)` : "بانتظار القرعة"}</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">مباريات المجموعات</div>
@@ -351,34 +383,313 @@
     `;
   }
 
-  function renderWomenSetup() {
-    if (!isOwner) {
-      return `
-        <div class="card setup-card">
-          <h2>منافسة الإناث</h2>
-          <p class="setup-hint">لم يتم نشر مجموعات الإناث بعد من طرف صاحب المشروع.</p>
-        </div>
-      `;
+  function cryptoShuffle(list) {
+    const arr = [...list];
+    const buf = new Uint32Array(arr.length);
+    crypto.getRandomValues(buf);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = buf[i] % (i + 1);
+      [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-    return `
-      <div class="card setup-card">
-        <h2>إعداد منافسة الإناث (مجموعات ثم إقصائيات)</h2>
-        <p class="setup-hint">
-          أدخل أسماء اللاعبات (لاعبة في كل سطر)، ويمكن إضافة الولاية بعد فاصلة أو شرطة، مثل:
-          <strong>أمينة بن علي - بسكرة</strong>
-        </p>
-        <div class="setup-form">
-          <textarea id="women-players-input" placeholder="مثال:
+    return arr;
+  }
+
+  function makeVerificationCode() {
+    const bytes = new Uint8Array(4);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
+  function buildGroupsFromOrder(orderedPlayers, prefix) {
+    const numGroups = Math.max(1, Math.round(orderedPlayers.length / 4));
+    const groups = Array.from({ length: numGroups }, (_, idx) => ({
+      id: `${prefix}${idx + 1}`,
+      name: `المجموعة ${ARABIC_LETTERS[idx] || idx + 1}`,
+      players: [],
+      matches: [],
+    }));
+
+    orderedPlayers.forEach((p, idx) => {
+      const gIdx = idx % numGroups;
+      const group = groups[gIdx];
+      const seed = group.players.length + 1;
+      group.players.push({ id: `${group.id}-${seed}`, seed, name: p.name, wilaya: p.wilaya || "" });
+    });
+
+    for (const g of groups) g.matches = generateRoundRobinMatches(g.id, g.players);
+    return groups;
+  }
+
+  function switchToView(viewName) {
+    activeView = viewName;
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.view === viewName);
+    });
+    document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+    document.getElementById(`view-${viewName}`).classList.add("active");
+  }
+
+  async function runElectronicDraw(animated) {
+    if (!isOwner || isDrawing) return;
+    const div = state[activeDivision];
+    if (div.roster.length < 4) {
+      showToast("يجب تسجيل 4 لاعبين على الأقل لإجراء القرعة.");
+      return;
+    }
+    if (div.groups.length > 0 && !confirm("توجد قرعة سابقة. هل تريد إعادة القرعة ومسح نتائج المجموعات الحالية؟")) {
+      return;
+    }
+
+    isDrawing = true;
+    const prefix = activeDivision === "men" ? "M" : "W";
+    const shuffled = cryptoShuffle(div.roster);
+    const numGroups = Math.max(1, Math.round(shuffled.length / 4));
+    const spotlight = document.getElementById("draw-spotlight");
+    const spName = document.getElementById("spotlight-name");
+    const spMeta = document.getElementById("spotlight-meta");
+    const bar = document.getElementById("draw-progress-bar");
+
+    if (animated && spotlight && spName && spMeta && bar) {
+      spotlight.classList.add("rolling");
+      const drawnGroups = Array.from({ length: numGroups }, (_, idx) => ({
+        id: `${prefix}${idx + 1}`,
+        name: `المجموعة ${ARABIC_LETTERS[idx] || idx + 1}`,
+        players: [],
+        matches: [],
+      }));
+
+      for (let i = 0; i < shuffled.length; i++) {
+        // Brief suspense roll across remaining names
+        for (let t = 0; t < 4; t++) {
+          const fake = shuffled[(i + t) % shuffled.length];
+          spName.textContent = fake.name;
+          spMeta.textContent = "جارٍ السحب العشوائي...";
+          await new Promise((r) => setTimeout(r, 65));
+        }
+        const player = shuffled[i];
+        const gIdx = i % numGroups;
+        const g = drawnGroups[gIdx];
+        const seed = g.players.length + 1;
+        g.players.push({ id: `${g.id}-${seed}`, seed, name: player.name, wilaya: player.wilaya || "" });
+
+        spName.textContent = `🎯 ${player.name}${player.wilaya ? ` (${player.wilaya})` : ""}`;
+        spMeta.textContent = `→ ${g.name} • (${i + 1} / ${shuffled.length})`;
+        bar.style.width = `${Math.round(((i + 1) / shuffled.length) * 100)}%`;
+        await new Promise((r) => setTimeout(r, 260));
+      }
+
+      for (const g of drawnGroups) g.matches = generateRoundRobinMatches(g.id, g.players);
+      div.groups = drawnGroups;
+      spotlight.classList.remove("rolling");
+    } else {
+      div.groups = buildGroupsFromOrder(shuffled, prefix);
+    }
+
+    div.knockout = {};
+    div.drawMeta = {
+      drawnAt: new Date().toISOString(),
+      verificationCode: makeVerificationCode(),
+      totalPlayers: shuffled.length,
+      groupCount: div.groups.length,
+      mode: animated ? "قرعة مباشرة أمام الجمهور" : "قرعة إلكترونية سريعة",
+    };
+
+    isDrawing = false;
+    saveDraftIfOwner();
+    render();
+    showToast(`✅ تمت القرعة العشوائية (رمز التحقق: ${div.drawMeta.verificationCode}). اضغط «حفظ ونشر للجميع».`);
+  }
+
+  function renderRoster() {
+    const container = document.getElementById("view-roster");
+    const div = state[activeDivision];
+    const divTitle = activeDivision === "men" ? "الذكور" : "الإناث";
+
+    const drawMetaHtml = div.drawMeta
+      ? `<span class="draw-meta-pill">✅ آخر قرعة: ${new Date(div.drawMeta.drawnAt).toLocaleString("ar-DZ")} • رمز التحقق: ${esc(div.drawMeta.verificationCode)}</span>`
+      : `<span class="draw-meta-pill">⏳ لم تُجرَ القرعة الرسمية بعد — لا تبدأ الدورة إلا بعد إجرائها</span>`;
+
+    const drawControlsHtml = isOwner
+      ? `<div class="draw-controls no-print">
+           <button id="btn-draw-live" class="btn btn-gold" type="button" ${div.roster.length < 4 ? "disabled" : ""}>🎲 إجراء قرعة مباشرة أمام الجمهور</button>
+           <button id="btn-draw-fast" class="btn btn-light" type="button" ${div.roster.length < 4 ? "disabled" : ""}>⚡ قرعة سريعة</button>
+           ${div.groups.length > 0 ? `<button id="btn-clear-draw" class="btn btn-danger-outline" type="button">مسح القرعة</button>` : ""}
+         </div>`
+      : "";
+
+    const rosterRows = div.roster.length
+      ? div.roster
+          .map(
+            (p, idx) => `
+              <tr>
+                <td><span class="rank-pill">${idx + 1}</span></td>
+                <td class="name-col"><span class="player-name">${esc(p.name)}</span></td>
+                <td>${esc(p.wilaya || "—")}</td>
+                ${isOwner ? `<td class="no-print"><button class="roster-del" data-del-idx="${idx}" type="button" title="حذف">×</button></td>` : ""}
+              </tr>
+            `
+          )
+          .join("")
+      : `<tr><td colspan="${isOwner ? 4 : 3}" style="padding:20px;color:#52635b">لا توجد أسماء مسجلة في فئة ${divTitle} بعد.</td></tr>`;
+
+    const ownerEditorHtml = isOwner
+      ? `
+        <div class="card setup-card">
+          <h2>إدارة القائمة الاسمية (${divTitle})</h2>
+          <p class="setup-hint">أضف لاعبًا واحدًا أو الصق قائمة كاملة (اسم في كل سطر: <strong>الاسم - الولاية</strong>).</p>
+          <div class="setup-form">
+            <div class="roster-form-row">
+              <input id="roster-add-name" class="roster-input" type="text" placeholder="الاسم الكامل" />
+              <input id="roster-add-wilaya" class="roster-input" type="text" placeholder="الولاية (اختياري)" />
+              <button id="btn-roster-add" class="btn btn-primary" type="button">+ إضافة</button>
+            </div>
+            <textarea id="roster-bulk-input" placeholder="لصق قائمة كاملة دفعة واحدة:
 أمينة بن علي - بسكرة
-سارة مرابط - الجزائر
-مريم بوزيد - وهران
-نور الهدى - قسنطينة"></textarea>
-          <div>
-            <button id="btn-generate-women" class="btn btn-primary" type="button">
-              توليد المجموعات والجولات تلقائيًا
-            </button>
+سارة مرابط - الجزائر"></textarea>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button id="btn-roster-bulk" class="btn btn-outline" type="button">استبدال القائمة بالنص أعلاه</button>
+              <button id="btn-roster-append" class="btn btn-outline" type="button">إضافة النص للقائمة الحالية</button>
+            </div>
           </div>
         </div>
+      `
+      : `
+        <div class="card setup-card">
+          <h2>شفافية القرعة الإلكترونية</h2>
+          <p class="setup-hint">
+            تعرض هذه الصفحة القائمة الاسمية الرسمية الكاملة لفئة <strong>${divTitle}</strong>.
+            لا يمكن لأي زائر تعديل الأسماء أو إجراء القرعة؛ تُدار القرعة إلكترونيًا وبعشوائية تشفيرية
+            (<code>crypto.getRandomValues</code>) من طرف صاحب المشروع أمام الحضور، ثم تُنشر فورًا لجميع المتابعين.
+          </p>
+          ${div.groups.length > 0 ? `<div style="margin-top:12px"><button id="btn-goto-groups" class="btn btn-primary" type="button">عرض المجموعات والجولات ←</button></div>` : ""}
+        </div>
+      `;
+
+    container.innerHTML = `
+      <div class="draw-stage">
+        <div class="draw-stage-head">
+          <div>
+            <h2>🎲 منصة القرعة الإلكترونية — فئة ${divTitle}</h2>
+            <p>عدد المسجلين: <strong>${div.roster.length}</strong> • عشوائية تشفيرية عادلة • لا تبدأ الدورة إلا بعد القرعة</p>
+          </div>
+          ${drawControlsHtml}
+        </div>
+        <div id="draw-spotlight" class="draw-spotlight">
+          <div id="spotlight-name" class="spotlight-name">${div.groups.length > 0 ? "✅ تم توزيع اللاعبين على المجموعات" : "جاهز لبدء القرعة الإلكترونية"}</div>
+          <div id="spotlight-meta" class="spotlight-meta">${div.groups.length > 0 ? `${div.groups.length} مجموعات • اضغط «المجموعات والجولات» لمشاهدة الجدول` : `سيُوزّع ${div.roster.length} مشاركًا عشوائيًا عند بدء القرعة`}</div>
+        </div>
+        <div class="draw-progress"><div id="draw-progress-bar" class="draw-progress-bar" style="width:${div.groups.length > 0 ? "100%" : "0%"}"></div></div>
+        ${drawMetaHtml}
+      </div>
+
+      <div class="roster-grid">
+        <div class="card">
+          <div class="section-head">
+            <h2>القائمة الاسمية الرسمية (${divTitle})</h2>
+            <p>${div.roster.length} مشارك(ة)</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th class="name-col">الاسم واللقب</th>
+                  <th>الولاية</th>
+                  ${isOwner ? `<th class="no-print">حذف</th>` : ""}
+                </tr>
+              </thead>
+              <tbody>${rosterRows}</tbody>
+            </table>
+          </div>
+        </div>
+        ${ownerEditorHtml}
+      </div>
+    `;
+
+    const gotoBtn = document.getElementById("btn-goto-groups");
+    if (gotoBtn) gotoBtn.addEventListener("click", () => switchToView("groups"));
+
+    if (isOwner) {
+      const liveBtn = document.getElementById("btn-draw-live");
+      const fastBtn = document.getElementById("btn-draw-fast");
+      const clearBtn = document.getElementById("btn-clear-draw");
+      if (liveBtn) liveBtn.addEventListener("click", () => runElectronicDraw(true));
+      if (fastBtn) fastBtn.addEventListener("click", () => runElectronicDraw(false));
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          if (!confirm("هل تريد مسح القرعة والعودة لحالة «بانتظار القرعة» مع الاحتفاظ بالقائمة الاسمية؟")) return;
+          div.groups = [];
+          div.knockout = {};
+          div.drawMeta = null;
+          saveDraftIfOwner();
+          render();
+          showToast("تم مسح القرعة. القائمة الاسمية محفوظة.");
+        });
+      }
+
+      document.getElementById("btn-roster-add").addEventListener("click", () => {
+        const name = document.getElementById("roster-add-name").value.trim();
+        const wilaya = document.getElementById("roster-add-wilaya").value.trim();
+        if (!name) return showToast("أدخل اسم اللاعب(ة) أولًا.");
+        div.roster.push({ name, wilaya });
+        saveDraftIfOwner();
+        render();
+      });
+
+      const parseBulk = () =>
+        (document.getElementById("roster-bulk-input").value || "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((line) => {
+            const parts = line.split(/[-–—,]/).map((s) => s.trim());
+            return { name: parts[0], wilaya: parts[1] || "" };
+          });
+
+      document.getElementById("btn-roster-bulk").addEventListener("click", () => {
+        const parsed = parseBulk();
+        if (parsed.length === 0) return showToast("الصق قائمة الأسماء أولًا.");
+        div.roster = parsed;
+        div.groups = [];
+        div.knockout = {};
+        div.drawMeta = null;
+        saveDraftIfOwner();
+        render();
+        showToast(`تم تحديث القائمة (${parsed.length}).`);
+      });
+
+      document.getElementById("btn-roster-append").addEventListener("click", () => {
+        const parsed = parseBulk();
+        if (parsed.length === 0) return showToast("الصق قائمة الأسماء أولًا.");
+        div.roster.push(...parsed);
+        saveDraftIfOwner();
+        render();
+        showToast(`تمت إضافة ${parsed.length} مشارك(ة).`);
+      });
+
+      container.querySelectorAll("[data-del-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.delIdx);
+          div.roster.splice(idx, 1);
+          saveDraftIfOwner();
+          render();
+        });
+      });
+    }
+  }
+
+  function renderWaitingForDraw() {
+    const div = state[activeDivision];
+    const divTitle = activeDivision === "men" ? "الذكور" : "الإناث";
+    return `
+      <div class="card waiting-draw-card">
+        <div style="font-size:2.4rem">🎲</div>
+        <h2>الدورة لم تبدأ بعد — بانتظار إجراء القرعة الإلكترونية</h2>
+        <p>
+          عدد المسجلين في القائمة الاسمية لفئة <strong>${divTitle}</strong>: <strong>${div.roster.length}</strong>.
+          يجب إجراء القرعة العشوائية إلكترونيًا أمام الحضور من تبويب «القائمة والقرعة» قبل انطلاق الجولات.
+        </p>
+        <button class="btn btn-primary" type="button" id="btn-go-roster-draw">الانتقال إلى القائمة والقرعة ←</button>
       </div>
     `;
   }
@@ -480,9 +791,8 @@
     const container = document.getElementById("view-groups");
     const div = state[activeDivision];
     if (div.groups.length === 0) {
-      container.innerHTML = renderWomenSetup();
-      const genBtn = document.getElementById("btn-generate-women");
-      if (genBtn) genBtn.addEventListener("click", generateWomenGroups);
+      container.innerHTML = renderWaitingForDraw();
+      document.getElementById("btn-go-roster-draw").addEventListener("click", () => switchToView("roster"));
       return;
     }
 
@@ -616,9 +926,9 @@
   function renderQualifiers(summary) {
     const container = document.getElementById("view-qualifiers");
     if (summary.groupStandings.length === 0) {
-      container.innerHTML = renderWomenSetup();
-      const genBtn = document.getElementById("btn-generate-women");
-      if (genBtn) genBtn.addEventListener("click", generateWomenGroups);
+      container.innerHTML = renderWaitingForDraw();
+      const goBtn = container.querySelector("#btn-go-roster-draw");
+      if (goBtn) goBtn.addEventListener("click", () => switchToView("roster"));
       return;
     }
 
@@ -775,9 +1085,9 @@
   function renderKnockout(summary) {
     const container = document.getElementById("view-knockout");
     if (summary.groupStandings.length === 0) {
-      container.innerHTML = renderWomenSetup();
-      const genBtn = document.getElementById("btn-generate-women");
-      if (genBtn) genBtn.addEventListener("click", generateWomenGroups);
+      container.innerHTML = renderWaitingForDraw();
+      const goBtn = container.querySelector("#btn-go-roster-draw");
+      if (goBtn) goBtn.addEventListener("click", () => switchToView("roster"));
       return;
     }
 
@@ -851,6 +1161,7 @@
   function render() {
     const summary = computeDivisionSummary(state[activeDivision]);
     renderStats(summary);
+    renderRoster();
     renderGroups(summary);
     renderQualifiers(summary);
     renderKnockout(summary);

@@ -353,6 +353,160 @@ body.owner-mode .mode-banner {
   text-decoration: none;
 }
 
+/* Roster & Live Electronic Draw */
+.roster-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .roster-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.draw-stage {
+  background: linear-gradient(135deg, #0a3528 0%, #0f4c3a 100%);
+  color: #fff;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 18px;
+  border: 1px solid #1d6b53;
+  box-shadow: 0 8px 24px rgba(10, 53, 40, 0.2);
+}
+
+.draw-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.draw-stage-head h2 {
+  margin: 0;
+  font-size: 1.22rem;
+  font-weight: 900;
+}
+
+.draw-stage-head p {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.draw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.draw-spotlight {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: center;
+  min-height: 112px;
+  display: grid;
+  place-items: center;
+  gap: 6px;
+}
+
+.draw-spotlight.rolling {
+  border-style: solid;
+  border-color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.spotlight-name {
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.spotlight-meta {
+  font-size: 0.92rem;
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.draw-progress {
+  margin-top: 12px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.draw-progress-bar {
+  height: 100%;
+  background: #f59e0b;
+  width: 0%;
+  transition: width 0.2s ease;
+}
+
+.draw-meta-pill {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.roster-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+@media (max-width: 560px) {
+  .roster-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.roster-input {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.roster-del {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 0;
+  border-radius: 7px;
+  padding: 3px 8px;
+  cursor: pointer;
+  font-weight: 800;
+  font-family: inherit;
+}
+
+.waiting-draw-card {
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.waiting-draw-card h2 {
+  margin: 6px 0 6px;
+  color: var(--primary-dark);
+}
+
+.waiting-draw-card p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 .file-label {
   margin: 0;
 }

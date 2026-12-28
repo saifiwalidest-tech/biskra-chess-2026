@@ -1,532 +1,130 @@
 {
-  "updatedAt": "2026-12-28T21:27:57.195Z",
+  "updatedAt": "2026-12-28T21:35:36.853Z",
   "men": {
     "label": "الذكور",
-    "groups": [
+    "roster": [
       {
-        "id": "A",
-        "name": "المجموعة أ",
-        "players": [
-          {
-            "id": "A1",
-            "seed": 1,
-            "name": "الوافي نذير",
-            "wilaya": "الوادي"
-          },
-          {
-            "id": "A2",
-            "seed": 2,
-            "name": "شعيب اسماعيل",
-            "wilaya": "تيسمسيلت"
-          },
-          {
-            "id": "A3",
-            "seed": 3,
-            "name": "يوسف عشيرة محمد",
-            "wilaya": "الشلف"
-          },
-          {
-            "id": "A4",
-            "seed": 4,
-            "name": "قليل مراد",
-            "wilaya": "البويرة"
-          }
-        ],
-        "matches": [
-          {
-            "id": "A-R1-M1",
-            "round": 1,
-            "white": "A1",
-            "black": "A4",
-            "result": null
-          },
-          {
-            "id": "A-R1-M2",
-            "round": 1,
-            "white": "A2",
-            "black": "A3",
-            "result": null
-          },
-          {
-            "id": "A-R2-M1",
-            "round": 2,
-            "white": "A4",
-            "black": "A2",
-            "result": null
-          },
-          {
-            "id": "A-R2-M2",
-            "round": 2,
-            "white": "A3",
-            "black": "A1",
-            "result": null
-          },
-          {
-            "id": "A-R3-M1",
-            "round": 3,
-            "white": "A1",
-            "black": "A2",
-            "result": null
-          },
-          {
-            "id": "A-R3-M2",
-            "round": 3,
-            "white": "A3",
-            "black": "A4",
-            "result": null
-          }
-        ]
+        "name": "الوافي نذير",
+        "wilaya": "الوادي"
       },
       {
-        "id": "B",
-        "name": "المجموعة ب",
-        "players": [
-          {
-            "id": "B1",
-            "seed": 1,
-            "name": "بوبير عبد المالك",
-            "wilaya": "عنابة"
-          },
-          {
-            "id": "B2",
-            "seed": 2,
-            "name": "لوناسي عبد الحميد",
-            "wilaya": "البويرة"
-          },
-          {
-            "id": "B3",
-            "seed": 3,
-            "name": "صيفي وليد",
-            "wilaya": "بسكرة"
-          },
-          {
-            "id": "B4",
-            "seed": 4,
-            "name": "مالك نصرالدين",
-            "wilaya": "تبسة"
-          }
-        ],
-        "matches": [
-          {
-            "id": "B-R1-M1",
-            "round": 1,
-            "white": "B1",
-            "black": "B4",
-            "result": null
-          },
-          {
-            "id": "B-R1-M2",
-            "round": 1,
-            "white": "B2",
-            "black": "B3",
-            "result": null
-          },
-          {
-            "id": "B-R2-M1",
-            "round": 2,
-            "white": "B4",
-            "black": "B2",
-            "result": null
-          },
-          {
-            "id": "B-R2-M2",
-            "round": 2,
-            "white": "B3",
-            "black": "B1",
-            "result": null
-          },
-          {
-            "id": "B-R3-M1",
-            "round": 3,
-            "white": "B1",
-            "black": "B2",
-            "result": null
-          },
-          {
-            "id": "B-R3-M2",
-            "round": 3,
-            "white": "B3",
-            "black": "B4",
-            "result": null
-          }
-        ]
+        "name": "شعيب اسماعيل",
+        "wilaya": "تيسمسيلت"
       },
       {
-        "id": "C",
-        "name": "المجموعة ج",
-        "players": [
-          {
-            "id": "C1",
-            "seed": 1,
-            "name": "زهاري غني",
-            "wilaya": "الطارف"
-          },
-          {
-            "id": "C2",
-            "seed": 2,
-            "name": "لبواشرة عبدالرحمان",
-            "wilaya": "الخروبة"
-          },
-          {
-            "id": "C3",
-            "seed": 3,
-            "name": "سايح جمال الدين",
-            "wilaya": "تيسمسيلت"
-          },
-          {
-            "id": "C4",
-            "seed": 4,
-            "name": "بنصوشة يحي",
-            "wilaya": "برج بوعريريج"
-          }
-        ],
-        "matches": [
-          {
-            "id": "C-R1-M1",
-            "round": 1,
-            "white": "C1",
-            "black": "C4",
-            "result": null
-          },
-          {
-            "id": "C-R1-M2",
-            "round": 1,
-            "white": "C2",
-            "black": "C3",
-            "result": null
-          },
-          {
-            "id": "C-R2-M1",
-            "round": 2,
-            "white": "C4",
-            "black": "C2",
-            "result": null
-          },
-          {
-            "id": "C-R2-M2",
-            "round": 2,
-            "white": "C3",
-            "black": "C1",
-            "result": null
-          },
-          {
-            "id": "C-R3-M1",
-            "round": 3,
-            "white": "C1",
-            "black": "C2",
-            "result": null
-          },
-          {
-            "id": "C-R3-M2",
-            "round": 3,
-            "white": "C3",
-            "black": "C4",
-            "result": null
-          }
-        ]
+        "name": "يوسف عشيرة محمد",
+        "wilaya": "الشلف"
       },
       {
-        "id": "D",
-        "name": "المجموعة د",
-        "players": [
-          {
-            "id": "D1",
-            "seed": 1,
-            "name": "بوفاتح عمار",
-            "wilaya": "الأغواط"
-          },
-          {
-            "id": "D2",
-            "seed": 2,
-            "name": "دقايشية الطيب",
-            "wilaya": "تبسة"
-          },
-          {
-            "id": "D3",
-            "seed": 3,
-            "name": "بوزيان بدر الدين",
-            "wilaya": "تبسة"
-          },
-          {
-            "id": "D4",
-            "seed": 4,
-            "name": "محسن قطاف",
-            "wilaya": "المسيلة"
-          }
-        ],
-        "matches": [
-          {
-            "id": "D-R1-M1",
-            "round": 1,
-            "white": "D1",
-            "black": "D4",
-            "result": null
-          },
-          {
-            "id": "D-R1-M2",
-            "round": 1,
-            "white": "D2",
-            "black": "D3",
-            "result": null
-          },
-          {
-            "id": "D-R2-M1",
-            "round": 2,
-            "white": "D4",
-            "black": "D2",
-            "result": null
-          },
-          {
-            "id": "D-R2-M2",
-            "round": 2,
-            "white": "D3",
-            "black": "D1",
-            "result": null
-          },
-          {
-            "id": "D-R3-M1",
-            "round": 3,
-            "white": "D1",
-            "black": "D2",
-            "result": null
-          },
-          {
-            "id": "D-R3-M2",
-            "round": 3,
-            "white": "D3",
-            "black": "D4",
-            "result": null
-          }
-        ]
+        "name": "قليل مراد",
+        "wilaya": "البويرة"
       },
       {
-        "id": "E",
-        "name": "المجموعة ه",
-        "players": [
-          {
-            "id": "E1",
-            "seed": 1,
-            "name": "قاسم رياض",
-            "wilaya": "تيارت"
-          },
-          {
-            "id": "E2",
-            "seed": 2,
-            "name": "محمد عكراش",
-            "wilaya": "الجلفة"
-          },
-          {
-            "id": "E3",
-            "seed": 3,
-            "name": "بلقاسم عمرو",
-            "wilaya": "بومرداس"
-          },
-          {
-            "id": "E4",
-            "seed": 4,
-            "name": "بودوح نبيل",
-            "wilaya": "تقرت"
-          }
-        ],
-        "matches": [
-          {
-            "id": "E-R1-M1",
-            "round": 1,
-            "white": "E1",
-            "black": "E4",
-            "result": null
-          },
-          {
-            "id": "E-R1-M2",
-            "round": 1,
-            "white": "E2",
-            "black": "E3",
-            "result": null
-          },
-          {
-            "id": "E-R2-M1",
-            "round": 2,
-            "white": "E4",
-            "black": "E2",
-            "result": null
-          },
-          {
-            "id": "E-R2-M2",
-            "round": 2,
-            "white": "E3",
-            "black": "E1",
-            "result": null
-          },
-          {
-            "id": "E-R3-M1",
-            "round": 3,
-            "white": "E1",
-            "black": "E2",
-            "result": null
-          },
-          {
-            "id": "E-R3-M2",
-            "round": 3,
-            "white": "E3",
-            "black": "E4",
-            "result": null
-          }
-        ]
+        "name": "بوبير عبد المالك",
+        "wilaya": "عنابة"
       },
       {
-        "id": "F",
-        "name": "المجموعة و",
-        "players": [
-          {
-            "id": "F1",
-            "seed": 1,
-            "name": "شايب منير",
-            "wilaya": "ورقلة"
-          },
-          {
-            "id": "F2",
-            "seed": 2,
-            "name": "ربح الله محمد امين",
-            "wilaya": "البيض"
-          },
-          {
-            "id": "F3",
-            "seed": 3,
-            "name": "بوجلال عمر",
-            "wilaya": "برج بوعريريج"
-          },
-          {
-            "id": "F4",
-            "seed": 4,
-            "name": "كعبوش عبد الرحمان",
-            "wilaya": "الأغواط"
-          }
-        ],
-        "matches": [
-          {
-            "id": "F-R1-M1",
-            "round": 1,
-            "white": "F1",
-            "black": "F4",
-            "result": null
-          },
-          {
-            "id": "F-R1-M2",
-            "round": 1,
-            "white": "F2",
-            "black": "F3",
-            "result": null
-          },
-          {
-            "id": "F-R2-M1",
-            "round": 2,
-            "white": "F4",
-            "black": "F2",
-            "result": null
-          },
-          {
-            "id": "F-R2-M2",
-            "round": 2,
-            "white": "F3",
-            "black": "F1",
-            "result": null
-          },
-          {
-            "id": "F-R3-M1",
-            "round": 3,
-            "white": "F1",
-            "black": "F2",
-            "result": null
-          },
-          {
-            "id": "F-R3-M2",
-            "round": 3,
-            "white": "F3",
-            "black": "F4",
-            "result": null
-          }
-        ]
+        "name": "لوناسي عبد الحميد",
+        "wilaya": "البويرة"
       },
       {
-        "id": "G",
-        "name": "المجموعة ز",
-        "players": [
-          {
-            "id": "G1",
-            "seed": 1,
-            "name": "بقاع بلال",
-            "wilaya": "أم البواقي"
-          },
-          {
-            "id": "G2",
-            "seed": 2,
-            "name": "زيدي عبد الحفيظ",
-            "wilaya": "بسكرة"
-          },
-          {
-            "id": "G3",
-            "seed": 3,
-            "name": "بركات عبد الوهاب",
-            "wilaya": "بسكرة"
-          },
-          {
-            "id": "G4",
-            "seed": 4,
-            "name": "دريس مبروك",
-            "wilaya": "تبسة"
-          }
-        ],
-        "matches": [
-          {
-            "id": "G-R1-M1",
-            "round": 1,
-            "white": "G1",
-            "black": "G4",
-            "result": null
-          },
-          {
-            "id": "G-R1-M2",
-            "round": 1,
-            "white": "G2",
-            "black": "G3",
-            "result": null
-          },
-          {
-            "id": "G-R2-M1",
-            "round": 2,
-            "white": "G4",
-            "black": "G2",
-            "result": null
-          },
-          {
-            "id": "G-R2-M2",
-            "round": 2,
-            "white": "G3",
-            "black": "G1",
-            "result": null
-          },
-          {
-            "id": "G-R3-M1",
-            "round": 3,
-            "white": "G1",
-            "black": "G2",
-            "result": null
-          },
-          {
-            "id": "G-R3-M2",
-            "round": 3,
-            "white": "G3",
-            "black": "G4",
-            "result": null
-          }
-        ]
+        "name": "صيفي وليد",
+        "wilaya": "بسكرة"
+      },
+      {
+        "name": "مالك نصرالدين",
+        "wilaya": "تبسة"
+      },
+      {
+        "name": "زهاري غني",
+        "wilaya": "الطارف"
+      },
+      {
+        "name": "لبواشرة عبدالرحمان",
+        "wilaya": "الخروبة"
+      },
+      {
+        "name": "سايح جمال الدين",
+        "wilaya": "تيسمسيلت"
+      },
+      {
+        "name": "بنصوشة يحي",
+        "wilaya": "برج بوعريريج"
+      },
+      {
+        "name": "بوفاتح عمار",
+        "wilaya": "الأغواط"
+      },
+      {
+        "name": "دقايشية الطيب",
+        "wilaya": "تبسة"
+      },
+      {
+        "name": "بوزيان بدر الدين",
+        "wilaya": "تبسة"
+      },
+      {
+        "name": "محسن قطاف",
+        "wilaya": "المسيلة"
+      },
+      {
+        "name": "قاسم رياض",
+        "wilaya": "تيارت"
+      },
+      {
+        "name": "محمد عكراش",
+        "wilaya": "الجلفة"
+      },
+      {
+        "name": "بلقاسم عمرو",
+        "wilaya": "بومرداس"
+      },
+      {
+        "name": "بودوح نبيل",
+        "wilaya": "تقرت"
+      },
+      {
+        "name": "شايب منير",
+        "wilaya": "ورقلة"
+      },
+      {
+        "name": "ربح الله محمد امين",
+        "wilaya": "البيض"
+      },
+      {
+        "name": "بوجلال عمر",
+        "wilaya": "برج بوعريريج"
+      },
+      {
+        "name": "كعبوش عبد الرحمان",
+        "wilaya": "الأغواط"
+      },
+      {
+        "name": "بقاع بلال",
+        "wilaya": "أم البواقي"
+      },
+      {
+        "name": "زيدي عبد الحفيظ",
+        "wilaya": "بسكرة"
+      },
+      {
+        "name": "بركات عبد الوهاب",
+        "wilaya": "بسكرة"
+      },
+      {
+        "name": "دريس مبروك",
+        "wilaya": "تبسة"
       }
     ],
-    "knockout": {}
+    "groups": [],
+    "knockout": {},
+    "drawMeta": null
   },
   "women": {
     "label": "الإناث",
+    "roster": [],
     "groups": [],
-    "knockout": {}
+    "knockout": {},
+    "drawMeta": null
   }
 }
