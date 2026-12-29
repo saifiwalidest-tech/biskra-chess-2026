@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T21:35:36.853Z",
+  "updatedAt": "2026-12-29T00:53:34.000Z",
   "men": {
     "label": "الذكور",
     "roster": [
@@ -122,7 +122,24 @@
   },
   "women": {
     "label": "الإناث",
-    "roster": [],
+    "roster": [
+      {
+        "name": "خلوفي فيروز",
+        "wilaya": "سطيف"
+      },
+      {
+        "name": "جمعة وناسي",
+        "wilaya": "الوادي"
+      },
+      {
+        "name": "سالمي زينب",
+        "wilaya": "البويرة"
+      },
+      {
+        "name": "وناسة ماصة",
+        "wilaya": "بسكرة"
+      }
+    ],
     "groups": [],
     "knockout": {},
     "drawMeta": null
