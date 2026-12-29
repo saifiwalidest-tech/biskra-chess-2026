@@ -5,6 +5,8 @@
   const STATE_PATH = "state.json";
   const CHAT_PATH = "chat.json";
   const TOKEN_KEY = "biskra_chess_owner_token_v1";
+  const OWNER_SESSION_KEY = "biskra_chess_owner_session_v1";
+  const OWNER_PIN_HASH = "2137561fcdbcc8e174b25514da0dac507be3f610d9d64a7f85fe28f1033464d3";
   const DRAFT_KEY = "biskra_chess_owner_draft_v1";
   const VISITOR_ID_KEY = "biskra_chess_visitor_id_v1";
   const VISITOR_PROFILE_KEY = "biskra_chess_visitor_profile_v1";
@@ -215,6 +217,20 @@
     document.getElementById("confirm-modal").classList.remove("hidden");
   }
 
+  async function sha256Hex(str) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function verifyOwnerPin(candidate) {
+    if (!candidate) return false;
+    try {
+      return (await sha256Hex(candidate.trim().toUpperCase())) === OWNER_PIN_HASH;
+    } catch {
+      return false;
+    }
+  }
+
   async function verifyOwnerToken(token) {
     if (!token) return false;
     try {
@@ -317,8 +333,18 @@
   }
 
   async function publishStateToGitHub(silent = false) {
-    if (!isOwner || !ownerToken) {
+    if (!isOwner) {
       if (!silent) showToast("سجّل الدخول كمالك أولًا.");
+      return false;
+    }
+    if (!ownerToken) {
+      if (!silent) {
+        showToast("أدخل رمز النشر أولًا لرفع التعديلات لجميع الزوار.");
+        document.getElementById("owner-error").textContent = "أدخل رمز النشر (GitHub PAT) لرفع التعديلات للجميع.";
+        document.getElementById("owner-token-input").value = "";
+        document.getElementById("owner-modal").classList.remove("hidden");
+        document.getElementById("owner-token-input").focus();
+      }
       return false;
     }
     const publishBtn = document.getElementById("btn-publish");
@@ -407,7 +433,15 @@
   }
 
   async function publishChatToGitHub() {
-    if (!isOwner || !ownerToken) return showToast("سجّل الدخول كمالك أولًا.");
+    if (!isOwner) return showToast("سجّل الدخول كمالك أولًا.");
+    if (!ownerToken) {
+      showToast("أدخل رمز النشر أولًا لمزامنة الدردشة لجميع الزوار.");
+      document.getElementById("owner-error").textContent = "أدخل رمز النشر (GitHub PAT) لمزامنة الدردشة للجميع.";
+      document.getElementById("owner-token-input").value = "";
+      document.getElementById("owner-modal").classList.remove("hidden");
+      document.getElementById("owner-token-input").focus();
+      return;
+    }
     try {
       const updatedAt = new Date().toISOString();
       await publishFileToGitHub(
@@ -1651,7 +1685,7 @@
     if (isOwner) {
       if (dirty && !confirm("لديك تعديلات غير منشورة. هل تريد الخروج؟")) return;
       isOwner = false; ownerToken = ""; dirty = false;
-      localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(OWNER_SESSION_KEY); localStorage.removeItem(DRAFT_KEY);
       setOwnerUI(); fetchOfficialState(false);
       showToast("تم العودة إلى وضع المشاهدة فقط.");
       return;
@@ -1662,16 +1696,26 @@
   document.getElementById("btn-owner-cancel").addEventListener("click", () => modal.classList.add("hidden"));
   document.getElementById("btn-owner-confirm").addEventListener("click", async () => {
     const candidate = tokenInput.value.trim();
-    if (!candidate) return (modalErr.textContent = "أدخل رمز الدخول أولًا.");
-    modalErr.textContent = "جارٍ التحقق من الصلاحية...";
-    if (!(await verifyOwnerToken(candidate))) {
-      return (modalErr.textContent = "الرمز غير صالح أو لا يملك صلاحية الإدارة.");
+    if (!candidate) return (modalErr.textContent = "أدخل رمز المالك السريع أو رمز النشر.");
+    modalErr.textContent = "جارٍ التحقق...";
+    if (await verifyOwnerPin(candidate)) {
+      isOwner = true;
+      localStorage.setItem(OWNER_SESSION_KEY, "1");
+      modal.classList.add("hidden");
+      setOwnerUI(); render();
+      showToast("✅ تم تفعيل وضع المالك بالرمز السريع!");
+      return;
     }
-    ownerToken = candidate; isOwner = true;
-    localStorage.setItem(TOKEN_KEY, ownerToken);
-    modal.classList.add("hidden");
-    setOwnerUI(); render();
-    showToast("✅ تم تفعيل وضع المالك بنجاح!");
+    if (await verifyOwnerToken(candidate)) {
+      ownerToken = candidate; isOwner = true;
+      localStorage.setItem(TOKEN_KEY, ownerToken);
+      localStorage.setItem(OWNER_SESSION_KEY, "1");
+      modal.classList.add("hidden");
+      setOwnerUI(); render();
+      showToast("✅ تم تفعيل وضع المالك وصلاحية النشر بنجاح!");
+      return;
+    }
+    modalErr.textContent = "الرمز غير صحيح. تأكد من رمز المالك السريع أو رمز النشر.";
   });
 
   document.getElementById("btn-publish").addEventListener("click", () => publishStateToGitHub(false));
@@ -1774,23 +1818,29 @@
 
   (async () => {
     await Promise.all([fetchOfficialState(false), fetchChatState()]);
+    const hasPinSession = localStorage.getItem(OWNER_SESSION_KEY) === "1";
     if (ownerToken) {
       if (await verifyOwnerToken(ownerToken)) {
         isOwner = true;
-        try {
-          const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-          if (draft?.state?.men && draft?.state?.women && (!lastUpdated || draft.savedAt > lastUpdated)) {
-            state = {
-              men: normalizeDivision(draft.state.men, window.INITIAL_TOURNAMENT_DATA?.men?.groups || []),
-              women: normalizeDivision(draft.state.women, []),
-            };
-            dirty = true;
-          }
-        } catch {
-          // ignore
-        }
       } else {
         ownerToken = ""; localStorage.removeItem(TOKEN_KEY);
+      }
+    }
+    if (!isOwner && hasPinSession) {
+      isOwner = true;
+    }
+    if (isOwner) {
+      try {
+        const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+        if (draft?.state?.men && draft?.state?.women && (!lastUpdated || draft.savedAt > lastUpdated)) {
+          state = {
+            men: normalizeDivision(draft.state.men, window.INITIAL_TOURNAMENT_DATA?.men?.groups || []),
+            women: normalizeDivision(draft.state.women, []),
+          };
+          dirty = true;
+        }
+      } catch {
+        // ignore
       }
       setOwnerUI(); render();
     }
