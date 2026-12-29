@@ -4,27 +4,72 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>دورة الشطرنج – المجموعات والإقصائيات | بسكرة ديسمبر 2026</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a3528'/%3E%3Crect x='10' y='34' width='11' height='10' fill='%23f5e6c8'/%3E%3Crect x='32' y='34' width='11' height='10' fill='%23f5e6c8'/%3E%3Crect x='21' y='44' width='11' height='10' fill='%23f5e6c8'/%3E%3Crect x='43' y='44' width='11' height='10' fill='%23f5e6c8'/%3E%3Cpath d='M22 44V35C22 27 25 22 29 19L26 14L33 16C39 16 44 21 44 29C44 33 41 37 37 40L39 44H22Z' fill='%23fbbf24' stroke='%230a3528' stroke-width='2'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
   <header class="hero">
     <div class="container hero-inner">
       <div class="hero-brand">
-        <div class="chess-mark" aria-hidden="true">♛</div>
+        <div class="chess-mark brand-logo-wrap" aria-label="شعار دورة الشطرنج">
+          <svg class="brand-logo-svg" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="رقعة وحصان شطرنج">
+            <rect width="80" height="80" rx="18" fill="url(#chessBg)"/>
+            <defs>
+              <linearGradient id="chessBg" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0f4c3a"/>
+                <stop offset="1" stop-color="#07261d"/>
+              </linearGradient>
+              <linearGradient id="knightGold" x1="22" y1="12" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fde68a"/>
+                <stop offset="0.55" stop-color="#f59e0b"/>
+                <stop offset="1" stop-color="#b45309"/>
+              </linearGradient>
+            </defs>
+            <!-- Subtle checkered chessboard background -->
+            <g opacity="0.92">
+              <rect x="8" y="48" width="16" height="10" fill="#fef3c7"/>
+              <rect x="24" y="48" width="16" height="10" fill="#14532d"/>
+              <rect x="40" y="48" width="16" height="10" fill="#fef3c7"/>
+              <rect x="56" y="48" width="16" height="10" fill="#14532d"/>
+              <rect x="8" y="58" width="16" height="10" fill="#14532d"/>
+              <rect x="24" y="58" width="16" height="10" fill="#fef3c7"/>
+              <rect x="40" y="58" width="16" height="10" fill="#14532d"/>
+              <rect x="56" y="58" width="16" height="10" fill="#fef3c7"/>
+            </g>
+            <!-- Faint top board grid -->
+            <g opacity="0.16">
+              <rect x="8" y="12" width="16" height="12" fill="#fff"/>
+              <rect x="40" y="12" width="16" height="12" fill="#fff"/>
+              <rect x="24" y="24" width="16" height="12" fill="#fff"/>
+              <rect x="56" y="24" width="16" height="12" fill="#fff"/>
+              <rect x="8" y="36" width="16" height="12" fill="#fff"/>
+              <rect x="40" y="36" width="16" height="12" fill="#fff"/>
+            </g>
+            <!-- Knight silhouette -->
+            <path d="M23 56H57V51C57 48 53 46 49 46H47C45 41 48 37 52 34C56 31 58 26 57 20C55 14 49 11 41 11C38 11 35 12 33 13L27 10L28 17C24 20 22 24 20 29L22 33L28 31L33 27L31 32C28 36 27 41 29 46H27C24 46 23 48 23 51V56Z"
+                  fill="url(#knightGold)" stroke="#07261d" stroke-width="2.2" stroke-linejoin="round"/>
+            <!-- Knight eye & mane highlight -->
+            <circle cx="34" cy="19" r="2" fill="#07261d"/>
+            <path d="M41 15C47 15 51 18 52 24" stroke="rgba(255,255,255,0.65)" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
         <div>
           <p class="eyebrow">المهرجان الوطني للتميز العلمي والثقافي والرياضي • بسكرة • ديسمبر 2026</p>
           <h1>دورة الشطرنج – نظام المجموعات ثم الإقصائيات</h1>
           <p class="subtitle">
-            يتأهل متصدر كل مجموعة، ويُكمل أفضل أصحاب المركز الثاني العدد إلى 8 لاعبين لخوض الأدوار الإقصائية.
+            توزيع ذكي يمنع جمع أبناء الولاية الواحدة في نفس المجموعة • قرعة مباشرة أمام الجميع • احتساب وفق قواعد FIDE.
           </p>
         </div>
       </div>
 
       <div class="hero-actions no-print">
         <button id="btn-share-qr" class="btn btn-light" type="button">📱 كود QR</button>
+        <button id="btn-open-chat" class="btn btn-light" type="button">💬 الدردشة</button>
         <button id="btn-owner-auth" class="btn btn-gold" type="button">🔐 دخول المالك</button>
         <button id="btn-publish" class="btn btn-primary owner-only" type="button">☁️ حفظ ونشر للجميع</button>
         <button id="btn-refresh" class="btn btn-light" type="button">↻ تحديث النتائج</button>
@@ -43,6 +88,11 @@
       <span id="sync-meta" class="sync-meta"></span>
     </div>
 
+    <div class="container live-alert-bar hidden no-print" id="live-alert-bar">
+      <span><span class="live-dot"></span> القرعة تجري الآن مباشرة! شاهد السحب وتوزيع المجموعات لحظة بلحظة.</span>
+      <button id="btn-watch-live" class="btn btn-gold" type="button">مشاهدة البث المباشر</button>
+    </div>
+
     <div class="container hero-controls no-print">
       <div class="segmented" role="tablist" aria-label="الفئة">
         <button class="seg-btn active" data-division="men" role="tab" aria-selected="true">
@@ -58,6 +108,7 @@
         <button class="tab-btn" data-view="groups" role="tab">المجموعات والجولات</button>
         <button class="tab-btn" data-view="qualifiers" role="tab">المتأهلون (أفضل 2)</button>
         <button class="tab-btn" data-view="knockout" role="tab">الأدوار الإقصائية (8)</button>
+        <button class="tab-btn" data-view="chat" role="tab">💬 الدردشة <span class="badge" id="badge-chat">0</span></button>
         <button class="tab-btn" data-view="rules" role="tab">القواعد</button>
       </nav>
     </div>
@@ -70,13 +121,14 @@
     <section id="view-groups" class="view"></section>
     <section id="view-qualifiers" class="view"></section>
     <section id="view-knockout" class="view"></section>
+    <section id="view-chat" class="view"></section>
     <section id="view-rules" class="view">
       <div class="card rules-card">
         <h2>نظام البطولة وكسر التعادل (حسب قواعد الشطرنج الدولية FIDE)</h2>
         <div class="rules-grid">
           <div class="rule-item">
-            <h3>1. دور المجموعات</h3>
-            <p>تُقسم المنافسة إلى مجموعات من 4 لاعبين (دوري من مرحلة واحدة – 3 جولات وفق جدول Berger). الفوز = <strong>1</strong> نقطة، التعادل = <strong>0.5</strong>، الخسارة = <strong>0</strong>.</p>
+            <h3>1. دور المجموعات وفصل الولايات</h3>
+            <p>تُقسم المنافسة إلى مجموعات من 4 لاعبين (دوري من مرحلة واحدة – 3 جولات وفق جدول Berger). توزّع القرعة الإلكترونية أبناء الولاية الواحدة على مجموعات مختلفة تلقائيًا لتعزيز تمثيل الولايات. الفوز = <strong>1</strong> نقطة، التعادل = <strong>0.5</strong>، الخسارة = <strong>0</strong>.</p>
           </div>
           <div class="rule-item">
             <h3>2. كسر التعادل داخل المجموعة</h3>
@@ -92,8 +144,8 @@
             <p>يتأهل تلقائيًا متصدر كل مجموعة (7 متصدرين في فئة الذكور). يُكمل أفضل صاحب مركز ثانٍ عبر جميع المجموعات العدد إلى <strong>8 متأهلين</strong> وفق: النقاط ← معامل SB ← عدد الانتصارات.</p>
           </div>
           <div class="rule-item">
-            <h3>4. صلاحية التعديل (حماية GitHub)</h3>
-            <p>الموقع مفتوح للجميع للمشاهدة فقط. تعديل النتائج ونشرها لا يعمل إلا بعد مصادقة صاحب المستودع عبر رمز وصول GitHub (PAT) المحفوظ على جهازه فقط، ولا يمكن لأي زائر آخر التأثير على النتائج الرسمية.</p>
+            <h3>4. صلاحية التعديل والحماية</h3>
+            <p>الموقع مفتوح للجميع للمشاهدة والمشاركة في الدردشة فقط. تعديل النتائج وإدارة اللاعبين محصوران بصاحب المنصة، وتُحفظ بيانات مرسلي الدردشة للمالك فقط لضمان الآداب العامة.</p>
           </div>
         </div>
       </div>
@@ -102,13 +154,13 @@
 
   <section class="container share-section" aria-label="مشاركة الموقع عبر كود QR">
     <div class="card share-card">
-      <img src="qr.svg" alt="كود QR لرابط دورة الشطرنج بسكرة 2026" class="share-qr-img" width="124" height="124" />
+      <img src="qr.svg" alt="كود QR للدخول إلى دورة الشطرنج بسكرة 2026" class="share-qr-img" width="124" height="124" />
       <div class="share-info">
-        <h2>شارك موقع الدورة بسهولة</h2>
-        <p class="share-desc">امسح كود QR بهاتفك لفتح جدول المجموعات والنتائج المباشرة، أو انسخ الرابط ونزّل الصورة للطباعة.</p>
-        <code class="share-url" dir="ltr">https://saifiwalidest-tech.github.io/biskra-chess-2026/</code>
+        <h2>شارك بوابة الدورة بسهولة</h2>
+        <p class="share-desc">امسح كود QR بهاتفك لفتح جدول المجموعات والنتائج المباشرة، أو انسخ رابط البوابة ونزّل الصورة للطباعة.</p>
+        <div class="share-url masked-url">🔒 بوابة الدورة الرسمية — saifistudio</div>
         <div class="share-actions no-print">
-          <button id="btn-copy-link" class="btn btn-primary" type="button">📋 نسخ الرابط</button>
+          <button id="btn-copy-link" class="btn btn-primary" type="button">📋 نسخ رابط البوابة</button>
           <a href="qr.png" download="biskra-chess-2026-qr.png" class="btn btn-outline">⬇️ تحميل QR (PNG)</a>
           <a href="qr.svg" download="biskra-chess-2026-qr.svg" class="btn btn-outline">⬇️ تحميل SVG</a>
         </div>
@@ -121,18 +173,26 @@
       <span>المهرجان الوطني للتميز العلمي والثقافي والرياضي — بسكرة، ديسمبر 2026</span>
       <span class="footer-dot">•</span>
       <span>نظام إدارة دورة الشطرنج (المجموعات + الإقصائيات)</span>
+      <span class="footer-dot">•</span>
+      <strong>© saifistudio 2026</strong>
     </div>
   </footer>
+
+  <!-- Floating Chat Button -->
+  <button id="chat-fab" class="chat-fab no-print" type="button" aria-label="فتح علبة الدردشة الجماعية">
+    <span>💬 الدردشة</span>
+    <span id="chat-fab-badge" class="chat-fab-badge">0</span>
+  </button>
 
   <!-- QR Share Modal -->
   <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
     <div class="modal-card qr-modal-card">
-      <h2 id="qr-modal-title">📱 كود QR لنشر الموقع</h2>
-      <p class="modal-desc">وجّه كاميرا الهاتف نحو الكود لفتح النتائج المباشرة فورًا.</p>
-      <img src="qr.svg" alt="كود QR لرابط دورة الشطرنج بسكرة 2026" class="qr-modal-img" width="240" height="240" />
-      <code class="share-url qr-modal-url" dir="ltr">https://saifiwalidest-tech.github.io/biskra-chess-2026/</code>
+      <h2 id="qr-modal-title">📱 كود QR للدخول المباشر</h2>
+      <p class="modal-desc">وجّه كاميرا الهاتف نحو الكود لفتح النتائج المباشرة والقرعة فورًا.</p>
+      <img src="qr.svg" alt="كود QR لبوابة دورة الشطرنج بسكرة 2026" class="qr-modal-img" width="240" height="240" />
+      <div class="share-url masked-url qr-modal-url">🔒 بوابة الدورة الرسمية — saifistudio</div>
       <div class="modal-actions qr-modal-actions">
-        <button id="btn-modal-copy-link" class="btn btn-primary" type="button">📋 نسخ الرابط</button>
+        <button id="btn-modal-copy-link" class="btn btn-primary" type="button">📋 نسخ رابط البوابة</button>
         <a href="qr.png" download="biskra-chess-2026-qr.png" class="btn btn-outline">⬇️ تحميل QR</a>
         <button id="btn-qr-close" class="btn btn-outline" type="button">إغلاق</button>
       </div>
@@ -144,14 +204,27 @@
     <div class="modal-card">
       <h2 id="owner-modal-title">🔐 دخول صاحب المشروع</h2>
       <p class="modal-desc">
-        أدخل رمز وصول GitHub الخاص بحسابك (<code>saifiwalidest-tech</code>) لتفعيل وضع التعديل والنشر من هذا الجهاز فقط.
-        يُحفظ الرمز محليًا على جهازك ولا يُرفع إلى أي خادم.
+        هذه اللوحة مخصّصة لصاحب المشروع (<code>saifiwalidest@gmail.com</code>) لتفعيل التعديل، إدارة اللاعبين، البث المباشر للقرعة، والاطلاع على بيانات مرسلي الدردشة.
+        يُحفظ رمز الدخول محليًا على جهازك فقط.
       </p>
-      <input id="owner-token-input" type="password" dir="ltr" placeholder="github_pat_... أو ghp_..." autocomplete="off" />
+      <input id="owner-token-input" type="password" dir="ltr" placeholder="أدخل رمز الوصول الخاص بالمالك..." autocomplete="off" />
       <p id="owner-error" class="modal-error"></p>
       <div class="modal-actions">
         <button id="btn-owner-confirm" class="btn btn-primary" type="button">تحقق وتفعيل التعديل</button>
         <button id="btn-owner-cancel" class="btn btn-outline" type="button">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Player Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card confirm-card">
+      <h2 id="confirm-modal-title">⚠️ تأكيد حذف اللاعب(ة)</h2>
+      <p id="confirm-modal-msg" class="modal-desc"></p>
+      <div id="confirm-modal-info" class="confirm-info-box"></div>
+      <div class="modal-actions">
+        <button id="btn-confirm-yes" class="btn btn-danger" type="button">🗑 تأكيد الحذف</button>
+        <button id="btn-confirm-no" class="btn btn-outline" type="button">إلغاء</button>
       </div>
     </div>
   </div>
