@@ -6,7 +6,7 @@
   const CHAT_PATH = "chat.json";
   const TOKEN_KEY = "biskra_chess_owner_token_v1";
   const OWNER_SESSION_KEY = "biskra_chess_owner_session_v1";
-  const OWNER_PIN_HASH = "2137561fcdbcc8e174b25514da0dac507be3f610d9d64a7f85fe28f1033464d3";
+  const OWNER_PIN_HASH = "abf9189a45f0a525c9c2dfccbd33a48a1755a863c1b957182ed8c2a9f993aa32";
   const DRAFT_KEY = "biskra_chess_owner_draft_v1";
   const VISITOR_ID_KEY = "biskra_chess_visitor_id_v1";
   const VISITOR_PROFILE_KEY = "biskra_chess_visitor_profile_v1";
